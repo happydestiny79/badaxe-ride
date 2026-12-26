@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { createWorld } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('./tile.json?v=route2')).json();
+const T = await (await fetch('./tile.json?v=route3')).json();
 const W = T.meta.bbox[0], S = T.meta.bbox[1], E = T.meta.bbox[2], N = T.meta.bbox[3];
 const lat0 = (S + N) / 2;
 const KX = 111320 * Math.cos((lat0 * Math.PI) / 180);
@@ -185,13 +185,13 @@ for (const d of world.deliveries) {
   stack.position.set(0, 0.82, 0);
   g.add(box, stack);
   g.position.set(d.x, world.heightAt(d.x, d.z) + 0.02, d.z);
-  g.rotation.y = Math.atan2(d.x - 3282, d.z + 613);
+  g.rotation.y = Math.atan2(d.x - 3200, d.z + 613);
   scene.add(g);
   deliveryBoxes.push({ group: g, def: d, done: false });
 }
 
 // ---------------------------------------------------------------- state
-const spawn = { x: 3282, z: -613, yaw: 0 };
+const spawn = { x: 3200, z: -613, yaw: 1.57 };
 const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, speed: 0, health: 100, cash: 0, papers: 14 };
 const keys = {};
 let minutes = 7 * 60;
@@ -310,7 +310,7 @@ function resetRun() {
 }
 
 function nearestDelivery() {
-  let best = null, bd = 12;
+  let best = null, bd = 25;
   for (const b of deliveryBoxes) {
     if (b.done) continue;
     const d = Math.hypot(b.def.x - player.x, b.def.z - player.z);
@@ -344,14 +344,12 @@ function collide(x, z) {
       const px = b.hw - Math.abs(dx), pz = b.hd - Math.abs(dz);
       if (px < pz) x = b.cx + Math.sign(dx || 1) * (b.hw + 0.001);
       else z = b.cz + Math.sign(dz || 1) * (b.hd + 0.001);
-      player.health = Math.max(0, player.health - 1.5);
       player.speed *= -0.15;
       return { x, z, hit: true };
     }
   }
   // soft world bounds (local coords: x 0..CITY_W, z -CITY_D..0)
   if (x < -20 || x > CITY_W + 20 || z < -CITY_D - 20 || z > 20) {
-    player.health = Math.max(0, player.health - 3);
     return { x, z, hit: true };
   }
   return { x, z, hit: false };
