@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { createWorld } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('./tile.json')).json();
+const T = await (await fetch('./tile.json?v=route1')).json();
 const W = T.meta.bbox[0], S = T.meta.bbox[1], E = T.meta.bbox[2], N = T.meta.bbox[3];
 const lat0 = (S + N) / 2;
 const KX = 111320 * Math.cos((lat0 * Math.PI) / 180);
@@ -185,13 +185,13 @@ for (const d of world.deliveries) {
   stack.position.set(0, 0.82, 0);
   g.add(box, stack);
   g.position.set(d.x, world.heightAt(d.x, d.z) + 0.02, d.z);
-  g.rotation.y = Math.atan2(d.x - 1412, d.z + 1040);
+  g.rotation.y = Math.atan2(d.x - 3282, d.z + 613);
   scene.add(g);
   deliveryBoxes.push({ group: g, def: d, done: false });
 }
 
 // ---------------------------------------------------------------- state
-const spawn = { x: 1412, z: -1040, yaw: 0 };
+const spawn = { x: 3282, z: -613, yaw: 0 };
 const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, speed: 0, health: 100, cash: 0, papers: 14 };
 const keys = {};
 let minutes = 18 * 60 + 42;
@@ -277,8 +277,6 @@ function drawPlayerMap() {
 
 // ---------------------------------------------------------------- HUD
 function updateHUD(prompt) {
-  $('healthBar').style.width = clamp(player.health, 0, 100) + '%';
-  $('healthText').textContent = `${Math.ceil(player.health)} / 100`;
   $('cash').textContent = `$${player.cash}`;
   const hh = Math.floor(minutes / 60) % 24, mm = minutes % 60;
   const ampm = hh >= 12 ? 'PM' : 'AM';
@@ -286,8 +284,8 @@ function updateHUD(prompt) {
   $('time').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
   $('papersLeft').textContent = player.papers;
   $('objective').textContent = player.papers > 0
-    ? (prompt ? 'Deliver to the marked houses on Butler.' : 'Ride Butler, deliver, get paid.')
-    : 'Route complete — check the cash.';
+    ? (prompt ? 'Deliver to the marked houses on M-142.' : 'Sand Beach Road (M-142) · 14 papers. Deliver with E.')
+    : 'Route complete — $70 earned. Press R for another route.';
   $('prompt').classList.toggle('show', prompt);
 }
 
@@ -303,7 +301,7 @@ addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 function resetRun() {
   player.x = spawn.x; player.z = spawn.z; player.yaw = spawn.yaw;
   player.speed = 0; player.health = 100; player.cash = 0; player.papers = 14;
-  minutes = 18 * 60 + 42;
+  minutes = 7 * 60;
   for (const b of deliveryBoxes) { b.done = false; b.group.visible = true; }
   camSmooth.set(player.x, 4, player.z + 6);
   lookSmooth.set(player.x, 2, player.z - 8);
@@ -331,7 +329,7 @@ function tryDeliver() {
   showMsg(`+$${5}  ·  paper delivered`, 1200);
   if (player.papers === 0) {
     const all = deliveryBoxes.every((x) => x.done);
-    if (all) showMsg('Route complete!\n$75 earned', 2600);
+    if (all) showMsg('Route complete!\n$70 earned', 2600);
   }
 }
 
@@ -478,4 +476,5 @@ $('loadFill').style.width = '100%';
 setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 window.__game.ready = true;
+showMsg('Route 1 · Sand Beach Road (M-142)\n14 papers. Deliver with E.', 4200);
 showMsg('West Butler · deliver 14 papers', 2600);

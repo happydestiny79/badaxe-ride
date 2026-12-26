@@ -264,7 +264,14 @@ def build(osm_path, out_path, bbox, store_path=None):
             uniq[key] = b
     buildings = list(uniq.values())
 
-    wb = next((s for s in streets if s.get("n") == "West Butler Street"), None)
+    ROUTE_NAMES = ("Sand Beach Road", "M-142", "M 142", "East Huron Avenue", "West Butler Street")
+    def _road_len(s):
+        pts = s.get("p") or []
+        return sum(math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]) for i in range(len(pts)-1))
+    wb = None
+    for _s in streets:
+        if _s.get("n") in ROUTE_NAMES and (wb is None or _road_len(_s) > _road_len(wb)):
+            wb = _s
     for b in buildings:
         xs = [p[0] for p in b["p"]]; zs = [p[1] for p in b["p"]]
         w = max(xs) - min(xs); d = max(zs) - min(zs)
@@ -285,7 +292,7 @@ def build(osm_path, out_path, bbox, store_path=None):
                 t = max(0, min(1, ((b["cx"] - x1) * vx + (b["cz"] - z1) * vz) / L2))
                 px, pz = x1 + vx * t, z1 + vz * t
                 best = min(best, math.hypot(b["cx"] - px, b["cz"] - pz))
-            if best < 30 and b["w"] < 22 and b["d"] < 22 and b["type"] in ("yes", "detached", "house", "terrace"):
+            if best < 120 and b["w"] < 22 and b["d"] < 22 and b["type"] in ("yes", "detached", "house", "terrace"):
                 b["deliver"] = True
     dels = [b for b in buildings if b.get("deliver")]
     if len(dels) > 16:
@@ -331,8 +338,8 @@ def build(osm_path, out_path, bbox, store_path=None):
 
     data = {
         "meta": {
-            "title": "West Butler Street, Bad Axe, Michigan",
-            "subtitle": "One real OSM tile, rendered for a newspaper route",
+            "title": "Sand Beach Road (M-142), Bad Axe, Michigan",
+            "subtitle": "A real OSM newspaper route on M-142, rendered for a bike",
             "bbox": list(bbox),
             "center": [lon0, lat0],
             "attribution": "Map data (c) OpenStreetMap contributors, ODbL 1.0 · Terrain: Copernicus DEM via terrarium tiles",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>West Butler — a newspaper route in Bad Axe</title>
+<title>Sand Beach Road (M-142) — a paper route in Bad Axe</title>
 <style>
   :root{--ink:#f6efe2;--dim:#c9bda9;--amber:#ffb45e;--red:#ff5b4a;--blue:#69c7e8;--panel:#14181bcc;--line:#ffb45e55}
   *{box-sizing:border-box}
@@ -15,6 +15,8 @@
     box-shadow:0 6px 24px #0008;backdrop-filter:blur(4px)}
   #top{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   #healthBox{width:250px;padding:8px 10px 9px}
+  #routeTop{width:240px;padding:8px 10px 9px}
+  #routeRoad{font-size:11px;color:var(--dim);margin-top:2px}
   .label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
   #healthWrap{height:14px;margin:5px 0 4px;border-radius:7px;background:#0009;overflow:hidden;border:1px solid #ffffff22}
   #healthBar{height:100%;width:100%;border-radius:6px;
@@ -70,14 +72,14 @@
 <div id="app"></div>
 <div id="hud">
   <div id="top">
-    <div id="healthBox" class="panel">
-      <div class="label">Bike health</div>
-      <div id="healthWrap"><div id="healthBar"></div></div>
-      <div id="healthText">100 / 100</div>
+    <div id="routeTop" class="panel">
+      <div class="label">Paper route</div>
+      <div>Route 1 · M-142</div>
+      <div id="routeRoad">Sand Beach Road</div>
     </div>
     <div id="streetBar" class="panel">
-      <div id="streetName">West Butler Street</div>
-      <div id="streetSub">Bad Axe, Michigan · after the rain</div>
+      <div id="streetName">Sand Beach Road (M-142)</div>
+      <div id="streetSub">Bad Axe, Michigan · morning paper route</div>
     </div>
     <div id="cashBox" class="panel">
       <div id="cashLabel">Cash</div>
@@ -85,30 +87,30 @@
     </div>
   </div>
   <div id="timeBox" class="panel">
-    <div id="time">6:42 PM</div>
+    <div id="time">7:00 AM</div>
     <div id="date">Friday, 25 Dec 2026</div>
   </div>
   <div id="routeBox" class="panel">
     <div class="label">Morning route</div>
     <div id="papers">Papers <span id="papersLeft">14</span>/14</div>
-    <div id="objective">Ride Butler, deliver, get paid.</div>
+    <div id="objective">Pick up the route. Deliver all 14 papers. E at each house.</div>
   </div>
   <div id="help" class="panel">
     <kbd>W</kbd>/<kbd>S</kbd> drive · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Shift</kbd> fast · <kbd>E</kbd> deliver · <kbd>R</kbd> reset
   </div>
   <div id="mapBox" class="panel">
     <canvas id="map" width="232" height="232"></canvas>
-    <div id="mapCaption">Minimap · West Butler</div>
+    <div id="mapCaption">Minimap · Sand Beach (M-142)</div>
   </div>
   <div id="prompt" class="panel">E — deliver newspaper</div>
   <div id="msg"></div>
   <div id="dot"></div>
 </div>
 <div id="load">
-  <h1>West Butler Street</h1>
-  <p>Loading real OSM footprints, the hill profile and the wet street…</p>
+  <h1>Sand Beach Road (M-142)</h1>
+  <p>Loading real OSM footprints, the M-142 route and the morning light…</p>
   <div id="loadBar"><div id="loadFill"></div></div>
 </div>
-<script type="module" src="./js/main.js?v=2"></script>
+<script type="module" src="./js/main.js?v=3"></script>
 </body>
 </html>
