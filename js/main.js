@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { createWorld } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('./tile.json?v=route3')).json();
+const T = await (await fetch('./tile.json?v=route4')).json();
 const W = T.meta.bbox[0], S = T.meta.bbox[1], E = T.meta.bbox[2], N = T.meta.bbox[3];
 const lat0 = (S + N) / 2;
 const KX = 111320 * Math.cos((lat0 * Math.PI) / 180);
@@ -457,6 +457,13 @@ window.__game = {
   },
   follow() { mode = 'follow'; },
   setMinutes(m) { minutes = clamp(m, 0, 20 * 60); },
+  deliveries() {
+    return deliveryBoxes.map((b) => ({ x: b.def.x, z: b.def.z, done: b.done }));
+  },
+  nearest() {
+    const b = nearestDelivery();
+    return b ? { x: b.def.x, z: b.def.z, done: b.done, d: Math.hypot(b.def.x - player.x, b.def.z - player.z) } : null;
+  },
   stats() {
     return {
       streets: T.streets.length, buildings: T.buildings.length, deliveries: deliveryBoxes.length,

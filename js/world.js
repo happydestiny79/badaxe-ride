@@ -188,7 +188,10 @@ export async function createWorld(T, renderer) {
   console.log('WORLD roads');
   await new Promise((r) => setTimeout(r, 0));
   // ---------------------------------------------------------------- buildings
-  const wb = T.streets.find((s) => s.n === 'West Butler Street');
+  const ROUTE_NAMES = new Set(['Sand Beach Road', 'M-142', 'M 142', 'East Huron Avenue', 'West Butler Street']);
+  const _roadLen = (s) => { const p = s.p || []; let L = 0; for (let i = 0; i < p.length - 1; i++) L += Math.hypot(p[i+1][0]-p[i][0], p[i+1][1]-p[i][1]); return L; };
+  let wb = null;
+  for (const s of T.streets) if (ROUTE_NAMES.has(s.n) && (!wb || _roadLen(s) > _roadLen(wb))) wb = s;
   const wbP = wb ? wb.p : [];
 
   function distToWB(x, z) {
