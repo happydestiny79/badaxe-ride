@@ -15,7 +15,7 @@ Thread: `1586182425984376974`
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- PR #TBD — chore: add STATUS.md and branch/PR workflow (this PR).
+- PR #1 — chore: add STATUS.md and branch/PR workflow (this PR).
 
 ## Known issues
 - `github-handoff-workflow` is not installed; using `github-pr-workflow` + `game-quality-standards`.
