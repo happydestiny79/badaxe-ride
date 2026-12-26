@@ -13,15 +13,14 @@ Thread: `1586182425984376974`
 - Mobile/debug slice: touch joystick (drive/steer), Deliver/Reset buttons, and in-app PNG screenshot download (mobile 81,807 B / 390×844; desktop 228,410 B / 800×450); HUD overlaps fixed; stale “West Butler” boot message removed.
 - Window/door canvas textures re-enabled (glass/door cards); scene reports 9 map meshes including 128×128 window cards with valid UVs; no shader/console errors.
 - Touch copy/prompt: mobile objective/prompt/route-complete/reset strings use “Tap Deliver”/“Tap Reset”; desktop keeps E/R. Full 14-delivery loop verified headless (0 papers/$70 → Reset 14/$0).
-- All PRs #1–#4 merged; live mobile 390×844 verified: objective “Tap Deliver…”, 9 map meshes incl. 2×128 window textures, screenshot 189,249 B, zero console/page errors.
+- All PRs #1–#6 merged; PRs #5/#6 merged and live-verified: objective “Tap Deliver…”, 9 map meshes incl. 2×128 window textures, screenshot 189,249 B, zero console/page errors.
 - Slice 4: mobile quality caps (pixelRatio 1.5 / shadow 1024 vs desktop 2 / 2048) + debug `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house. Headless 390×844 dpr2 and 800×450 dpr2 verified; quick delivery 14→13/$5; four-side house montage shows a textured door; no console errors.
 
 ## Locked
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- PR #6 — feat: mobile quality caps + inspect camera (this PR), stacked on PR #5.
-- PR #5 — chore: sync STATUS.md to merged state (in review; included in PR #6).
+- None — PRs #1–#6 merged; no open PRs. This PR syncs STATUS.md to the merged state.
 
 ## Known issues
 - Prior paper-route/realism work was committed directly to `main` before this branch rule; this PR does not rewrite history. Future slices use feature branches + PRs.
@@ -34,4 +33,4 @@ Thread: `1586182425984376974`
 - Headless HUD lag after the full-delivery loop was a frame-timing artifact; forced frames confirmed the route-complete/reset copy.
 
 ## Single next step
-- Await owner approval/merge of PR #6 (slice 4, stacked on PR #5); then slice 5: inspect/window-side selection + visual pass/route completion — not started pending approval.
+- Approve/merge slice 5 (PR #8, stacked on this status sync); slice 5: inspect/window-side selection + visual pass/route completion — not started pending approval.
