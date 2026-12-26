@@ -10,12 +10,14 @@ Thread: `1586182425984376974`
 - Building heights varied (route houses 6.8–7.7 m; tile 3–18 m), still flagged estimates — OSM has no height tags.
 - Stops spread to 200 m off the road; parked cars along parts of the route.
 - Historical picture sources (`history.html`) and comparison page (`compare.html`) are research/reference only; yearbook scans are copyrighted and are not in-game assets.
+- Mobile/debug slice: touch joystick (drive/steer), Deliver/Reset buttons, and in-app PNG screenshot download (mobile 81,807 B / 390×844; desktop 228,410 B / 800×450); HUD overlaps fixed; stale “West Butler” boot message removed.
 
 ## Locked
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- PR #1 — chore: add STATUS.md and branch/PR workflow (this PR).
+- PR #2 — feat: mobile touch controls, in-app screenshot, HUD fixes (this PR).
+- PR #1 — chore: add STATUS.md and branch/PR workflow (bootstrap; superseded by PR #2, close/merge first).
 
 ## Known issues
 - `github-handoff-workflow` is not installed; using `github-pr-workflow` + `game-quality-standards`.
@@ -23,6 +25,8 @@ Thread: `1586182425984376974`
 - No `.github/workflows` in the repo; no OpenWiki Update workflow present (keep absent/disabled).
 - Windows/doors remain flat-color (re-adding their textures re-triggers a shader error); heights are estimates; only the M-142 photo is a real road view; yearbook pages are copyrighted research-only.
 - Parked project paths were not present under `~/Projects`; no changes made.
+- Headless SwiftShader is slow: the 1280×720 page.click download timed out on actionability, but the button/download is verified at 800×450 and 390×844; desktop drive is slow in headless, while keyboard/E/R and touch input are verified.
+- Visual pass (slice 2: windows/doors textures, spawn view) not started; windows/doors remain flat-color.
 
 ## Single next step
-- Await owner approval/merge of this status PR. Do not start the next slice until approved.
+- Await owner approval/merge of PR #2 (close/supersede PR #1). Slice 2: visual pass (windows/doors textures, spawn view) — not started pending approval.
