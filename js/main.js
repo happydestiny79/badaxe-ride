@@ -17,7 +17,7 @@ const touchMode = window.matchMedia('(pointer: coarse)').matches || innerWidth <
 
 // ---------------------------------------------------------------- renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, touchMode ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -72,7 +72,7 @@ $('loadFill').style.width = '55%';
 const sun = new THREE.DirectionalLight(0xffb36b, 2.7);
 sun.position.copy(world.sunPosition);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(touchMode ? 1024 : 2048, touchMode ? 1024 : 2048);
 sun.shadow.camera.left = -1250;
 sun.shadow.camera.right = 1250;
 sun.shadow.camera.top = 1250;
@@ -528,6 +528,27 @@ window.__game = {
     }
     return best ? { cx: best.cx, cz: best.cz, hw: best.hw, hd: best.hd, d: bd } : null;
   },
+  heightAt(x, z) { return world.heightAt(x, z); },
+  inspectNearest() {
+    let b = null, bd = Infinity, bh = null, bhd = Infinity;
+    for (const bb of boxes) {
+      const d = Math.hypot(bb.cx - player.x, bb.cz - player.z);
+      if (d < bd) { bd = d; b = bb; }
+      if (Math.max(bb.hw, bb.hd) < 14 && d < bhd) { bhd = d; bh = bb; }
+    }
+    b = bh || b;
+    if (!b) return null;
+    const y = world.heightAt(b.cx, b.cz);
+    const dx = player.x - b.cx, dz = player.z - b.cz;
+    const sx = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 1 : -1) : 0;
+    const sz = sx === 0 ? (dz >= 0 ? 1 : -1) : 0;
+    const dist = Math.max(b.hw, b.hd) + 10;
+    camera.position.set(b.cx + sx * dist, y + 2.4, b.cz + sz * dist);
+    camera.lookAt(b.cx, y + 2.2, b.cz);
+    mode = 'orbit';
+    return { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, y, dist, sx, sz };
+  },
+  quality() { return { pixelRatio: renderer.getPixelRatio(), shadowMapSize: sun.shadow.mapSize.x, touchMode, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }; },
   blockedAt(x, z) {
     for (const b of boxes) {
       if (x > b.cx - b.hw && x < b.cx + b.hw && z > b.cz - b.hd && z < b.cz + b.hd) {
