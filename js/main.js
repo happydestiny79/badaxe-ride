@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { createWorld } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('./tile.json?v=route1')).json();
+const T = await (await fetch('./tile.json?v=route2')).json();
 const W = T.meta.bbox[0], S = T.meta.bbox[1], E = T.meta.bbox[2], N = T.meta.bbox[3];
 const lat0 = (S + N) / 2;
 const KX = 111320 * Math.cos((lat0 * Math.PI) / 180);
@@ -194,7 +194,7 @@ for (const d of world.deliveries) {
 const spawn = { x: 3282, z: -613, yaw: 0 };
 const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, speed: 0, health: 100, cash: 0, papers: 14 };
 const keys = {};
-let minutes = 18 * 60 + 42;
+let minutes = 7 * 60;
 let mode = 'follow';
 const camSmooth = new THREE.Vector3(player.x, 4, player.z + 6);
 const lookSmooth = new THREE.Vector3(player.x, 2, player.z - 8);
@@ -278,7 +278,8 @@ function drawPlayerMap() {
 // ---------------------------------------------------------------- HUD
 function updateHUD(prompt) {
   $('cash').textContent = `$${player.cash}`;
-  const hh = Math.floor(minutes / 60) % 24, mm = minutes % 60;
+  const total = Math.floor(minutes);
+  const hh = Math.floor(total / 60) % 24, mm = total % 60;
   const ampm = hh >= 12 ? 'PM' : 'AM';
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   $('time').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
@@ -430,6 +431,7 @@ function update(dt) {
 const clock = new THREE.Clock();
 let renderErr = false;
 function frame(dt) {
+  window.__frames = (window.__frames || 0) + 1;
   update(Math.min(dt, 0.05));
   if (!renderErr) {
     try { renderer.render(scene, camera); }
