@@ -186,6 +186,7 @@ export async function createWorld(T, renderer) {
   group.add(curbMesh);
 
   console.log('WORLD roads');
+  await new Promise((r) => setTimeout(r, 0));
   // ---------------------------------------------------------------- buildings
   const wb = T.streets.find((s) => s.n === 'West Butler Street');
   const wbP = wb ? wb.p : [];
@@ -219,6 +220,7 @@ export async function createWorld(T, renderer) {
   let bi = 0;
   for (const b of T.buildings) {
     bi++;
+    if (bi % 200 === 0) await new Promise((r) => setTimeout(r, 0));
     let ring = b.p.map((p) => [p[0], p[1]]);
     if (ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) ring.pop();
     if (ring.length < 3) continue;
@@ -716,17 +718,29 @@ const doorMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
 
   console.log('WORLD buildings');
   // ---------------------------------------------------------------- environment map
-  // Software/CI rendering is very slow at the 6-face cube pass; ?noenv=1 skips it for tests.
+  // Cheap procedural env map. The old 6-face cube render of the whole city stalls
+  // slow GPUs/software rendering, so use a small gradient cubemap instead.
   const NO_ENV = new URLSearchParams(location.search).has('noenv');
   let envTexture = null;
   if (!NO_ENV) {
-    const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
-    const cubeCam = new THREE.CubeCamera(0.1, 5000, cubeRT);
-    cubeCam.position.set(cityCX, 60, cityCZ);
-    group.add(cubeCam);
-    cubeCam.update(renderer, group);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    envTexture = pmrem.fromCubemap(cubeRT.texture).texture;
+    const face = (top, horizon, bottom) => {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const g = c.getContext('2d');
+      const grd = g.createLinearGradient(0, 0, 0, 16);
+      grd.addColorStop(0, top); grd.addColorStop(0.55, horizon); grd.addColorStop(1, bottom);
+      g.fillStyle = grd; g.fillRect(0, 0, 16, 16);
+      return c;
+    };
+    const faces = [
+      face('#2b4a6b', '#d9b98a', '#3a3228'), face('#2b4a6b', '#d9b98a', '#3a3228'),
+      face('#bfe0f2', '#f2d7ae', '#6b6256'), face('#2a2f38', '#8b7f6c', '#241f1b'),
+      face('#2b4a6b', '#d9b98a', '#3a3228'), face('#2b4a6b', '#d9b98a', '#3a3228'),
+    ];
+    const tex = new THREE.CubeTexture(faces);
+    tex.mapping = THREE.CubeReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    envTexture = tex;
   }
   console.log('BUILD_DONE', T.buildings.length, T.streets.length);
   return {

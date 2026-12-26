@@ -476,5 +476,6 @@ frame(1 / 30);
 world.group.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
 $('loadFill').style.width = '100%';
 setTimeout(() => $('load').classList.add('done'), 250);
+setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 window.__game.ready = true;
 showMsg('West Butler · deliver 14 papers', 2600);
