@@ -13,6 +13,7 @@ const ZMIN = -CITY_D;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const touchMode = window.matchMedia('(pointer: coarse)').matches || innerWidth <= 760;
 
 // ---------------------------------------------------------------- renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -286,9 +287,12 @@ function updateHUD(prompt) {
   $('time').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
   $('papersLeft').textContent = player.papers;
   $('objective').textContent = player.papers > 0
-    ? (prompt ? 'Deliver to the marked houses on M-142.' : 'Sand Beach Road (M-142) · 14 papers. Deliver with E.')
-    : 'Route complete — $70 earned. Press R for another route.';
+    ? (prompt
+        ? (touchMode ? 'Deliver to the marked houses on M-142. Tap Deliver.' : 'Deliver to the marked houses on M-142. Deliver with E.')
+        : (touchMode ? 'Sand Beach Road (M-142) · 14 papers. Tap Deliver at each house.' : 'Sand Beach Road (M-142) · 14 papers. Deliver with E.'))
+    : (touchMode ? 'Route complete — $70 earned. Tap Reset for another route.' : 'Route complete — $70 earned. Press R for another route.');
   $('prompt').classList.toggle('show', prompt);
+  if (prompt) $('prompt').textContent = touchMode ? 'Deliver — tap Deliver' : 'E — deliver newspaper';
 }
 
 // ---------------------------------------------------------------- input
@@ -567,4 +571,4 @@ $('loadFill').style.width = '100%';
 setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 window.__game.ready = true;
-showMsg('Route 1 · Sand Beach Road (M-142)\n14 papers. Deliver with E.', 4200);
+showMsg('Route 1 · Sand Beach Road (M-142)\n14 papers. ' + (touchMode ? 'Tap Deliver at each house.' : 'Deliver with E.'), 4200);
