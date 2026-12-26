@@ -527,7 +527,9 @@ export async function createWorld(T, renderer) {
 winTex.colorSpace = THREE.SRGBColorSpace;
 doorTex = new THREE.CanvasTexture(doorTex);
 doorTex.colorSpace = THREE.SRGBColorSpace;
-const doorMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+winMat.map = winTex; winMat.needsUpdate = true;
+winMatLit.map = winTex; winMatLit.needsUpdate = true;
+const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 });
   function card(arr, mat) {
     if (!arr.length) return null;
     const g = new THREE.BufferGeometry();

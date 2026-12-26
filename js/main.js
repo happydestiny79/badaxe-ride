@@ -15,7 +15,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------------------------------------------------------------- renderer / scene
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -194,6 +194,7 @@ for (const d of world.deliveries) {
 const spawn = { x: 3200, z: -613, yaw: 1.57 };
 const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, speed: 0, health: 100, cash: 0, papers: 14 };
 const keys = {};
+const touch = { fwd: 0, steer: 0 };
 let minutes = 7 * 60;
 let mode = 'follow';
 const camSmooth = new THREE.Vector3(player.x, 4, player.z + 6);
@@ -299,6 +300,44 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
+// ---- touch controls -------------------------------------------------
+const stick = $('stick'), knob = $('knob');
+let stickId = null;
+function stickMoveTo(e) {
+  const r = stick.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = e.clientX - cx, dy = e.clientY - cy;
+  const max = r.width * 0.32;
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  touch.fwd = clamp(-dy / max, -1, 1);
+  touch.steer = clamp(dx / max, -1, 1);
+}
+function stickStart(e) {
+  e.preventDefault();
+  stickId = e.pointerId;
+  stick.setPointerCapture(e.pointerId);
+  stickMoveTo(e);
+}
+function stickMove(e) {
+  if (e.pointerId !== stickId) return;
+  e.preventDefault();
+  stickMoveTo(e);
+}
+function stickEnd(e) {
+  if (e.pointerId !== stickId) return;
+  stickId = null;
+  touch.fwd = 0; touch.steer = 0;
+  knob.style.transform = 'translate(-50%,-50%)';
+}
+stick.addEventListener('pointerdown', stickStart);
+stick.addEventListener('pointermove', stickMove);
+stick.addEventListener('pointerup', stickEnd);
+stick.addEventListener('pointercancel', stickEnd);
+$('deliverBtn').addEventListener('click', () => tryDeliver());
+$('resetBtn').addEventListener('click', () => resetRun());
+
 function resetRun() {
   player.x = spawn.x; player.z = spawn.z; player.yaw = spawn.yaw;
   player.speed = 0; player.health = 100; player.cash = 0; player.papers = 14;
@@ -357,14 +396,14 @@ function collide(x, z) {
 
 function update(dt) {
   // input
-  const fwd = (keys.w ? 1 : 0) - (keys.s ? 0.7 : 0);
-  const steer = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
-  const accel = keys.shift ? 9 : 4.5;
-  const top = keys.shift ? 11 : 7.5;
+  const fwd = (keys.w ? 1 : 0) - (keys.s ? 0.7 : 0) + touch.fwd;
+  const steer = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + touch.steer;
+  const fast = keys.shift;
+  const top = fast ? 11 : 7.5;
   const target = fwd * top;
   player.speed = lerp(player.speed, target, Math.min(1, 1.6 * dt));
   if (player.speed < 0.4 && Math.abs(steer) > 0) { /* no steering at crawl */ }
-  else player.yaw += steer * (1.35 + player.speed * 0.12) * dt * (keys.shift ? 1.15 : 1);
+  else player.yaw += steer * (1.35 + player.speed * 0.12) * dt * (fast ? 1.15 : 1);
 
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
   const prevX = player.x, prevZ = player.z;
@@ -464,6 +503,35 @@ window.__game = {
     const b = nearestDelivery();
     return b ? { x: b.def.x, z: b.def.z, done: b.done, d: Math.hypot(b.def.x - player.x, b.def.z - player.z) } : null;
   },
+  shot() {
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL('image/png');
+  },
+  shotBlob() {
+    return new Promise((resolve) => {
+      renderer.render(scene, camera);
+      renderer.domElement.toBlob((b) => resolve(b), 'image/png');
+    });
+  },
+  debug() {
+    return { keys: { ...keys }, touch: { ...touch }, speed: player.speed, x: player.x, z: player.z, yaw: player.yaw, mode, papers: player.papers, cash: player.cash };
+  },
+  nearestBox() {
+    let best = null, bd = Infinity;
+    for (const b of boxes) {
+      const d = Math.hypot(b.cx - player.x, b.cz - player.z);
+      if (d < bd) { bd = d; best = b; }
+    }
+    return best ? { cx: best.cx, cz: best.cz, hw: best.hw, hd: best.hd, d: bd } : null;
+  },
+  blockedAt(x, z) {
+    for (const b of boxes) {
+      if (x > b.cx - b.hw && x < b.cx + b.hw && z > b.cz - b.hd && z < b.cz + b.hd) {
+        return { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, x, z };
+      }
+    }
+    return null;
+  },
   stats() {
     return {
       streets: T.streets.length, buildings: T.buildings.length, deliveries: deliveryBoxes.length,
@@ -473,6 +541,22 @@ window.__game = {
     };
   },
 };
+
+$('shotBtn').addEventListener('click', async () => {
+  try {
+    const blob = await window.__game.shotBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `badaxe-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showMsg('Screenshot saved', 1200);
+  } catch (err) {
+    console.error('SHOT_ERROR', err);
+    showMsg('Screenshot failed', 1600);
+  }
+});
 
 // ---------------------------------------------------------------- boot
 await new Promise((res) => requestAnimationFrame(res));
@@ -484,4 +568,3 @@ setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 window.__game.ready = true;
 showMsg('Route 1 · Sand Beach Road (M-142)\n14 papers. Deliver with E.', 4200);
-showMsg('West Butler · deliver 14 papers', 2600);

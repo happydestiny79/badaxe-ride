@@ -9,26 +9,21 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);
     font:14px/1.35 "Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none}
-  canvas{display:block}
+  canvas{display:block;touch-action:none}
   #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
     box-shadow:0 6px 24px #0008;backdrop-filter:blur(4px)}
   #top{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  #healthBox{width:250px;padding:8px 10px 9px}
-  #routeTop{width:240px;padding:8px 10px 9px}
+  #routeTop{width:240px;padding:8px 10px 9px;flex:0 1 240px}
   #routeRoad{font-size:11px;color:var(--dim);margin-top:2px}
   .label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  #healthWrap{height:14px;margin:5px 0 4px;border-radius:7px;background:#0009;overflow:hidden;border:1px solid #ffffff22}
-  #healthBar{height:100%;width:100%;border-radius:6px;
-    background:linear-gradient(90deg,#ff4b3a,#ff9a3c 55%,#ffd166);transition:width .18s linear}
-  #healthText{font-size:12px;font-weight:700}
-  #cashBox{min-width:170px;padding:8px 12px;text-align:right}
+  #cashBox{min-width:170px;padding:8px 12px;text-align:right;flex:0 0 auto}
   #cash{font-size:24px;font-weight:800;color:#ffd166;line-height:1}
   #cashLabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-  #timeBox{min-width:150px;padding:7px 12px;text-align:center}
+  #timeBox{position:absolute;top:12px;left:50%;transform:translateX(-50%);min-width:150px;padding:7px 12px;text-align:center}
   #time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
   #date{font-size:11px;color:var(--dim)}
-  #streetBar{position:absolute;left:50%;top:12px;transform:translateX(-50%);
+  #streetBar{position:absolute;left:50%;top:84px;transform:translateX(-50%);
     padding:7px 16px;text-align:center;white-space:nowrap;max-width:70vw}
   #streetName{font-size:16px;font-weight:800}
   #streetSub{font-size:11px;color:var(--dim)}
@@ -48,8 +43,25 @@
   #prompt.show{display:block;animation:pulse 1.1s ease-in-out infinite}
   @keyframes pulse{50%{transform:translateX(-50%) scale(1.035)}}
   #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:34px;font-weight:900;
-    text-shadow:0 3px 18px #000a;opacity:0;transition:opacity .3s}
+    text-shadow:0 3px 18px #000a;opacity:0;transition:opacity .3s;white-space:pre-line;text-align:center}
   #msg.show{opacity:1}
+  #shotBtn{position:fixed;right:18px;top:50%;transform:translateY(-50%);width:46px;height:46px;
+    border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font-size:20px;line-height:1;cursor:pointer;z-index:40;pointer-events:auto;
+    box-shadow:0 4px 18px #0008}
+  #shotBtn:active{transform:translateY(-50%) scale(.96)}
+  #touch{display:none;position:absolute;inset:0;pointer-events:none;z-index:30}
+  #stick{position:absolute;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;
+    background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);
+    pointer-events:auto;touch-action:none}
+  #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;
+    background:rgba(255,180,94,.9);transform:translate(-50%,-50%);box-shadow:0 2px 12px #0008}
+  #touchBtns{position:absolute;right:18px;bottom:18px;display:flex;flex-direction:column;gap:10px;
+    align-items:flex-end;pointer-events:auto}
+  .tbtn{min-width:104px;min-height:56px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+    touch-action:manipulation;box-shadow:0 4px 18px #0008}
+  .tbtn:active{transform:scale(.97)}
   #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:12px;
     align-items:center;justify-content:center;background:#0d1117;transition:opacity .6s}
   #load.done{opacity:0;pointer-events:none}
@@ -62,12 +74,27 @@
   #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
     border-radius:50%;background:#ffffffaa;box-shadow:0 0 6px #000a}
   @media (max-width:760px){
-    #healthBox{width:170px}#cashBox{min-width:120px}#timeBox{min-width:110px}
-    #streetName{font-size:13px}#streetSub{display:none}
-    #routeBox{min-width:170px}#help{display:none}
-    #map{width:150px;height:150px}#mapCaption{display:none}
-    #msg{font-size:24px}
+    #routeTop{width:136px;flex:none}
+    #cashBox{width:88px;min-width:0;padding:7px 9px}
+    #cash{font-size:20px}
+    #timeBox{min-width:84px;padding:6px 8px;transform:translateX(calc(-50% + 14px))}
+    #time{font-size:18px}
+    #date{font-size:10px}
+    #streetBar{top:82px;width:calc(100% - 28px);max-width:none}
+    #streetName{font-size:13px}
+    #streetSub{display:none}
+    #routeBox{top:132px;left:14px;bottom:auto;width:220px;min-width:0;padding:8px 10px}
+    #routeBox #papers{font-size:17px}
+    #routeBox #objective{font-size:11px}
+    #mapBox{top:132px;right:14px;bottom:auto;padding:5px}
+    #map{width:120px;height:120px}
+    #mapCaption{display:none}
+    #help{display:none}
+    #msg{font-size:22px}
+    #shotBtn{right:14px}
+    #touch{display:block}
   }
+  @media (pointer: coarse){ #touch{display:block} }
 </style>
 </head>
 <body>
@@ -106,6 +133,14 @@
   </div>
   <div id="prompt" class="panel">E — deliver newspaper</div>
   <div id="msg"></div>
+  <button id="shotBtn" type="button" aria-label="Capture screenshot" title="Capture screenshot">📷</button>
+  <div id="touch">
+    <div id="stick" aria-label="Movement joystick"><div id="knob"></div></div>
+    <div id="touchBtns">
+      <button id="deliverBtn" class="tbtn" type="button">Deliver</button>
+      <button id="resetBtn" class="tbtn" type="button">Reset</button>
+    </div>
+  </div>
   <div id="dot"></div>
 </div>
 <div id="load">
@@ -113,6 +148,6 @@
   <p>Loading real OSM footprints, the M-142 route and the morning light…</p>
   <div id="loadBar"><div id="loadFill"></div></div>
 </div>
-<script type="module" src="./js/main.js?v=8"></script>
+<script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>
