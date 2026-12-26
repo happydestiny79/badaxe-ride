@@ -14,12 +14,14 @@ Thread: `1586182425984376974`
 - Window/door canvas textures re-enabled (glass/door cards); scene reports 9 map meshes including 128×128 window cards with valid UVs; no shader/console errors.
 - Touch copy/prompt: mobile objective/prompt/route-complete/reset strings use “Tap Deliver”/“Tap Reset”; desktop keeps E/R. Full 14-delivery loop verified headless (0 papers/$70 → Reset 14/$0).
 - All PRs #1–#4 merged; live mobile 390×844 verified: objective “Tap Deliver…”, 9 map meshes incl. 2×128 window textures, screenshot 189,249 B, zero console/page errors.
+- Slice 4: mobile quality caps (pixelRatio 1.5 / shadow 1024 vs desktop 2 / 2048) + debug `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house. Headless 390×844 dpr2 and 800×450 dpr2 verified; quick delivery 14→13/$5; four-side house montage shows a textured door; no console errors.
 
 ## Locked
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- None — PRs #1–#4 merged; no open PRs. This PR syncs STATUS.md to the merged state.
+- PR #6 — feat: mobile quality caps + inspect camera (this PR), stacked on PR #5.
+- PR #5 — chore: sync STATUS.md to merged state (in review; included in PR #6).
 
 ## Known issues
 - Prior paper-route/realism work was committed directly to `main` before this branch rule; this PR does not rewrite history. Future slices use feature branches + PRs.
@@ -27,8 +29,9 @@ Thread: `1586182425984376974`
 - Heights are estimates; only the M-142 photo is a real road view; yearbook pages are copyrighted research-only.
 - Parked project paths were not present under `~/Projects`; no changes made.
 - Headless SwiftShader is slow: the 1280×720 page.click download timed out on actionability, but the button/download is verified at 800×450 and 390×844; desktop drive is slow in headless, while keyboard/E/R and touch input are verified.
-- Visual close-up confirmation is limited by the headless low-poly/distant view; texture maps and UVs are verified in the scene (9 map meshes, 128×128 window cards). Slice 4 visual/performance polish not started.
+- Visual close-up is partial: the four-side house montage shows a textured door on one quadrant; windows were not in the inspected view. `inspectNearest` chooses the player-facing side, not the window/door side; a window-side selection is slice 5. Window cards remain 128×128 with valid UVs.
+- Mobile caps are code-verified (1.5/1024 vs 2/2048), not device-measured; headless SwiftShader is slow. Slice 5: inspect/window-side selection + visual pass/route completion — not started.
 - Headless HUD lag after the full-delivery loop was a frame-timing artifact; forced frames confirmed the route-complete/reset copy.
 
 ## Single next step
-- Await owner approval for slice 4 (visual/performance polish). STATUS.md sync is complete in this PR.
+- Await owner approval/merge of PR #6 (slice 4, stacked on PR #5); then slice 5: inspect/window-side selection + visual pass/route completion — not started pending approval.
