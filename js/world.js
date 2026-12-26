@@ -645,6 +645,33 @@ const doorMat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const potholes = new THREE.Mesh(merged(potholeGeo, []), new THREE.MeshStandardMaterial({ color: 0x1b1d1f, roughness: 1 }));
   group.add(potholes);
 
+  // ---------------------------------------------------------------- parked cars
+  const carBodyMat = new THREE.MeshStandardMaterial({ color: 0x8a3b32, roughness: 0.5, metalness: 0.2 });
+  const carGlassMat = new THREE.MeshStandardMaterial({ color: 0x2b3a44, roughness: 0.2, metalness: 0.4 });
+  const carBodyGeo = new THREE.BoxGeometry(1.8, 0.62, 4.1);
+  const carCabinGeo = new THREE.BoxGeometry(1.65, 0.5, 2.0);
+  const carBody = new THREE.Mesh(carBodyGeo, carBodyMat);
+  const carCabin = new THREE.Mesh(carCabinGeo, carGlassMat);
+  carCabin.position.set(0, 0.62, -0.2);
+  const car = new THREE.Group(); car.add(carBody, carCabin);
+  const carBoxes = T.buildings.map((b) => ({ cx: b.cx, cz: b.cz, hw: b.w / 2 + 1.5, hd: b.d / 2 + 1.5 }));
+  let carCount = 0;
+  for (let i = 0; i < wbP.length - 1 && carCount < 24; i += 12) {
+    const [x1, z1] = wbP[i], [x2, z2] = wbP[i + 1];
+    const vx = x2 - x1, vz = z2 - z1, L = Math.hypot(vx, vz);
+    if (!L) continue;
+    const t = (i / wbP.length) * 0.8 + 0.1;
+    const cx = x1 + vx * t, cz = z1 + vz * t;
+    const side = (i % 24 < 12) ? 1 : -1;
+    const px = cx + (-vz / L) * side * 5.2, pz = cz + (vx / L) * side * 5.2;
+    if (carBoxes.some((b) => px > b.cx - b.hw && px < b.cx + b.hw && pz > b.cz - b.hd && pz < b.cz + b.hd)) continue;
+    const c = car.clone();
+    c.position.set(px, heightAt(px, pz) + 0.02, pz);
+    c.rotation.y = Math.atan2(vx, vz);
+    group.add(c);
+    carCount++;
+  }
+
   // ---------------------------------------------------------------- delivery points
   const deliveries = [];
   for (const b of T.buildings) {

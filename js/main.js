@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { createWorld } from './world.js';
 
 const $ = (id) => document.getElementById(id);
-const T = await (await fetch('./tile.json?v=route5')).json();
+const T = await (await fetch('./tile.json?v=route6')).json();
 const W = T.meta.bbox[0], S = T.meta.bbox[1], E = T.meta.bbox[2], N = T.meta.bbox[3];
 const lat0 = (S + N) / 2;
 const KX = 111320 * Math.cos((lat0 * Math.PI) / 180);
