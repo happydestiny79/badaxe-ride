@@ -95,6 +95,12 @@
     #touch{display:block}
   }
   @media (pointer: coarse){ #touch{display:block} }
+  #complete{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,10,16,.62);pointer-events:auto}
+  #complete[hidden]{display:none}
+  .complete-card{background:#141b24;color:#e8eef6;border:1px solid #3b4b5e;border-radius:18px;padding:24px 26px;text-align:center;max-width:min(92vw,420px);box-shadow:0 24px 80px rgba(0,0,0,.55)}
+  .complete-title{font-size:28px;font-weight:700;letter-spacing:.02em}
+  .complete-sub{margin:8px 0 18px;opacity:.85}
+  #completeReset{min-width:190px;padding:12px 18px;font-size:16px}
 </style>
 </head>
 <body>
@@ -133,6 +139,13 @@
   </div>
   <div id="prompt" class="panel">E — deliver newspaper</div>
   <div id="msg"></div>
+  <div id="complete" hidden>
+    <div class="complete-card">
+      <div class="complete-title">Route complete</div>
+      <div class="complete-sub">$70 earned · 14 papers delivered</div>
+      <button id="completeReset" class="tbtn" type="button">Start new route</button>
+    </div>
+  </div>
   <button id="shotBtn" type="button" aria-label="Capture screenshot" title="Capture screenshot">📷</button>
   <div id="touch">
     <div id="stick" aria-label="Movement joystick"><div id="knob"></div></div>

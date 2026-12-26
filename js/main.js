@@ -14,6 +14,7 @@ const ZMIN = -CITY_D;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const touchMode = window.matchMedia('(pointer: coarse)').matches || innerWidth <= 760;
+const completeEl = $('complete');
 
 // ---------------------------------------------------------------- renderer / scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -293,6 +294,7 @@ function updateHUD(prompt) {
     : (touchMode ? 'Route complete — $70 earned. Tap Reset for another route.' : 'Route complete — $70 earned. Press R for another route.');
   $('prompt').classList.toggle('show', prompt);
   if (prompt) $('prompt').textContent = touchMode ? 'Deliver — tap Deliver' : 'E — deliver newspaper';
+  completeEl.hidden = player.papers > 0;
 }
 
 // ---------------------------------------------------------------- input
@@ -341,8 +343,10 @@ stick.addEventListener('pointerup', stickEnd);
 stick.addEventListener('pointercancel', stickEnd);
 $('deliverBtn').addEventListener('click', () => tryDeliver());
 $('resetBtn').addEventListener('click', () => resetRun());
+$('completeReset').addEventListener('click', () => resetRun());
 
 function resetRun() {
+  completeEl.hidden = true;
   player.x = spawn.x; player.z = spawn.z; player.yaw = spawn.yaw;
   player.speed = 0; player.health = 100; player.cash = 0; player.papers = 14;
   minutes = 7 * 60;
@@ -530,23 +534,42 @@ window.__game = {
   },
   heightAt(x, z) { return world.heightAt(x, z); },
   inspectNearest() {
-    let b = null, bd = Infinity, bh = null, bhd = Infinity;
-    for (const bb of boxes) {
-      const d = Math.hypot(bb.cx - player.x, bb.cz - player.z);
-      if (d < bd) { bd = d; b = bb; }
-      if (Math.max(bb.hw, bb.hd) < 14 && d < bhd) { bhd = d; bh = bb; }
+    let best = null, bd = Infinity;
+    for (const del of deliveryBoxes) {
+      if (del.done) continue;
+      let bb = null, bdd = Infinity;
+      for (const b of boxes) {
+        const d = Math.hypot(b.cx - del.def.x, b.cz - del.def.z);
+        if (d < bdd) { bdd = d; bb = b; }
+      }
+      if (bb && bdd < bd) { bd = bdd; best = { del, box: bb }; }
     }
-    b = bh || b;
-    if (!b) return null;
+    let b, sx, sz, dist;
+    if (best) {
+      b = best.box;
+      const dx = best.del.def.x - b.cx, dz = best.del.def.z - b.cz;
+      sx = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 1 : -1) : 0;
+      sz = sx === 0 ? (dz >= 0 ? 1 : -1) : 0;
+      dist = Math.max(b.hw, b.hd) + 10;
+    } else {
+      let bh = null, bhd = Infinity;
+      for (const bb of boxes) {
+        const d = Math.hypot(bb.cx - player.x, bb.cz - player.z);
+        if (Math.max(bb.hw, bb.hd) < 14 && d < bhd) { bhd = d; bh = bb; }
+      }
+      b = bh || boxes[0];
+      if (!b) return null;
+      const dx = player.x - b.cx, dz = player.z - b.cz;
+      sx = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 1 : -1) : 0;
+      sz = sx === 0 ? (dz >= 0 ? 1 : -1) : 0;
+      dist = Math.max(b.hw, b.hd) + 10;
+    }
     const y = world.heightAt(b.cx, b.cz);
-    const dx = player.x - b.cx, dz = player.z - b.cz;
-    const sx = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 1 : -1) : 0;
-    const sz = sx === 0 ? (dz >= 0 ? 1 : -1) : 0;
-    const dist = Math.max(b.hw, b.hd) + 10;
     camera.position.set(b.cx + sx * dist, y + 2.4, b.cz + sz * dist);
     camera.lookAt(b.cx, y + 2.2, b.cz);
     mode = 'orbit';
-    return { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd, y, dist, sx, sz };
+    return best ? { delivery: { x: best.del.def.x, z: best.del.def.z, done: best.del.done }, box: { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd }, y, dist, sx, sz }
+               : { box: { cx: b.cx, cz: b.cz, hw: b.hw, hd: b.hd }, y, dist, sx, sz };
   },
   quality() { return { pixelRatio: renderer.getPixelRatio(), shadowMapSize: sun.shadow.mapSize.x, touchMode, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls }; },
   blockedAt(x, z) {
