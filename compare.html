@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>West Butler Street — live build vs real references</title>
+<title>Sand Beach Road (M-142) — paper route in Bad Axe</title>
 <style>
   :root { --ink:#14181d; --dim:#5b6470; --line:#d8dce1; --paper:#fbfaf7; --accent:#c2543d; }
   * { box-sizing: border-box; }
@@ -11,7 +11,7 @@
   header { padding:40px 28px 24px; max-width:1180px; margin:auto; }
   h1 { margin:0 0 8px; font-size:30px; letter-spacing:-.01em; }
   h1 span { color:var(--accent); }
-  .sub { color:var(--dim); max-width:820px; }
+  .sub { color:var(--dim); max-width:840px; }
   main { max-width:1180px; margin:auto; padding:0 28px 64px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:22px; margin-top:26px; }
   figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
@@ -33,58 +33,59 @@
 </head>
 <body>
 <header>
-  <h1>West Butler Street, Bad Axe <span>— live build vs real references</span></h1>
-  <p class="sub">A GTA-style bike-delivery game built from OpenStreetMap footprints, a real elevation DEM and Poly Haven textures. The live build is at
-  <a href="https://happydestiny79.github.io/badaxe-ride/">happydestiny79.github.io/badaxe-ride</a>. This page puts the riding screenshots next to photographs of the real town so the gaps are visible instead of hidden.</p>
+  <h1>Sand Beach Road (M-142) <span>— a paper route in Bad Axe</span></h1>
+  <p class="sub">A kid on a red BMX, a route sheet of 14 papers, and the real M-142 corridor through Bad Axe. The route, stops and street geometry come from OpenStreetMap; the terrain comes from a Copernicus DEM; the road reference photograph is a real Wikimedia Commons image of Bad Axe along M-142. Live build:
+  <a href="https://happydestiny79.github.io/badaxe-ride/">happydestiny79.github.io/badaxe-ride</a>.</p>
 </header>
 <main>
   <div class="grid">
     <figure>
-      <img src="shots/live-spawn.png" alt="Live gameplay screenshot at the spawn on West Butler Street">
-      <figcaption><span class="tag">Live build · spawn</span><strong>Behind the red BMX, West Butler Street</strong>
-      <p>First-person-follow view from the delivered build. The road, sidewalks, roofs and street furniture come from the OSM tile; the sky and lighting are the built golden-hour treatment.</p></figcaption>
+      <img src="shots/live-route-spawn.png" alt="Live paper route screenshot at the Sand Beach Road junction">
+      <figcaption><span class="tag">Live build · route start</span><strong>Sand Beach Road (M-142)</strong>
+      <p>The route starts at the M-142 / East Huron junction with 14 papers. The road geometry, sidewalks and fronting houses are from the OSM extract.</p></figcaption>
     </figure>
     <figure>
-      <img src="shots/live-school.png" alt="Live gameplay screenshot near Bad Axe Elementary School">
-      <figcaption><span class="tag">Live build · landmark</span><strong>Bad Axe Elementary School</strong>
-      <p>The school is placed at its real footprint from the OSM extract. Building heights in this tile are estimates because the extract carries no height tags.</p></figcaption>
+      <img src="shots/live-route-street.png" alt="Live paper route screenshot along Sand Beach Road">
+      <figcaption><span class="tag">Live build · route</span><strong>Riding the M-142 corridor</strong>
+      <p>The route follows Sand Beach Road / M-142 through Bad Axe. Stops are house-like buildings within 120 m of the road, so some corner deliveries sit just off the asphalt.</p></figcaption>
     </figure>
     <figure>
-      <img src="shots/live-street.png" alt="Live gameplay screenshot looking down West Butler Street">
-      <figcaption><span class="tag">Live build · street</span><strong>Looking south on Butler</strong>
-      <p>The street is the real 609 m way, with the real hill profile from the Copernicus DEM. Puddles and cracked asphalt are procedural treatments over the scanned asphalt/concrete maps.</p></figcaption>
+      <img src="shots/live-route-stop.png" alt="Live paper route screenshot at a delivery stop">
+      <figcaption><span class="tag">Live build · delivery</span><strong>A stop on the route sheet</strong>
+      <p>Deliver with E at each flagged house. Completing all 14 pays $70; R starts another route.</p></figcaption>
     </figure>
     <figure>
       <img src="refs/baxe-m142.jpg" alt="Photograph of Bad Axe along M-142">
       <figcaption><span class="tag">Real photograph</span><strong>Bad Axe along M-142</strong>
-      <p>Wikimedia Commons, the clearest wide context shot of the town's main street corridor. It is M-142, not a West Butler street-level view.</p></figcaption>
+      <p>The road reference: Wikimedia Commons, CC-Zero. This is the image the route's road choice is based on.</p></figcaption>
     </figure>
     <figure>
       <img src="refs/baxe-water-tower.jpg" alt="Photograph of the Bad Axe water tower">
       <figcaption><span class="tag">Real photograph</span><strong>Bad Axe water tower</strong>
-      <p>A real landmark reference for the town's skyline and scale. It is not on West Butler Street.</p></figcaption>
+      <p>A real landmark reference for the town's scale and skyline. Not on the route itself.</p></figcaption>
     </figure>
     <figure>
       <img src="refs/baxe-theatre.jpg" alt="Photograph of the Bad Axe Theatre">
       <figcaption><span class="tag">Real photograph</span><strong>Bad Axe Theatre</strong>
-      <p>Another real reference for the town's historic core. It is not a West Butler street view.</p></figcaption>
+      <p>Another real reference for the historic core. Not on the route itself.</p></figcaption>
     </figure>
   </div>
 
   <section class="notes">
     <h2>What is real, what is estimated, what is missing</h2>
     <ul>
-      <li><strong>Real:</strong> street centerlines and footprints (772 street ways, 1,459 buildings), the 14 delivery houses, schools, parks, the corner store, green/water polygons, and the 220.6–233.8 m elevation profile from a Copernicus terrarium DEM.</li>
-      <li><strong>Estimated:</strong> building heights. This OSM extract has zero <code>height</code> tags, so heights are derived from footprints/levels where present and otherwise estimated. The game does not claim OSM supplied them.</li>
-      <li><strong>Missing:</strong> a street-level photograph of West Butler Street. Wikimedia Commons has the M-142 driving shot, the water tower and the theatre, but no Butler-level view. I did not invent one.</li>
-      <li><strong>Known build gap:</strong> windows and doors in this build use flat colors; the texture path for those two material sets threw a shader/program error that was not fully resolved. Ground, road, roof, wall and ground-texture maps are live. Screenshots are from the live build after the freeze fix (fast procedural environment map, chunked build, loader hidden).</li>
+      <li><strong>Real:</strong> the M-142 / Sand Beach Road corridor and 870 street ways, 1,797 building footprints, 14 flagged delivery stops, the school/park/store landmarks, green and water polygons, and the 220.6–233.8 m elevation profile from a Copernicus terrarium DEM.</li>
+      <li><strong>Route rule:</strong> stops are house-like buildings within 120 m of the chosen Sand Beach Road way, capped at 14. That is why a few stops are corner houses just off the road rather than directly on the asphalt.</li>
+      <li><strong>Estimated:</strong> building heights. This OSM extract has zero <code>height</code> tags, so heights are type-based estimates and flagged as such.</li>
+      <li><strong>Missing:</strong> a street-level photograph of every stop. The M-142 image is the one real road photograph available in the Bad Axe Commons set; the water tower and theatre are context, not route views. I did not invent street-level photos.</li>
+      <li><strong>Known build gap:</strong> windows and doors are flat-color materials in this build; the texture path for those two material sets still throws a shader/program error. Ground, road, roof, wall and ground-texture maps are live.</li>
     </ul>
     <div class="data">
-      <div><b>772</b><span>street ways in the tile</span></div>
-      <div><b>1,459</b><span>building footprints</span></div>
-      <div><b>14</b><span>flagged delivery houses</span></div>
-      <div><b>13 m</b><span>real elevation rise</span></div>
-      <div><b>292k</b><span>triangles in the live scene</span></div>
+      <div><b>14</b><span>paper stops on route 1</span></div>
+      <div><b>$70</b><span>payout for a clean route</span></div>
+      <div><b>870</b><span>street ways in the tile</span></div>
+      <div><b>1,797</b><span>building footprints</span></div>
+      <div><b>322k</b><span>triangles in the live scene</span></div>
     </div>
   </section>
 </main>
