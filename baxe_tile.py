@@ -276,6 +276,9 @@ def build(osm_path, out_path, bbox, store_path=None):
         xs = [p[0] for p in b["p"]]; zs = [p[1] for p in b["p"]]
         w = max(xs) - min(xs); d = max(zs) - min(zs)
         h = b.get("h") or base_height(b["type"])
+        if b.get("type") in ("yes", "detached", "house", "terrace"):
+            _key = sum(round(px, 1) * 7 + round(pz, 1) * 13 for px, pz in b["p"])
+            h = round(h * (0.9 + (_key % 17 / 100.0)), 2)
         b["h"] = round(h, 2)
         b["w"] = round(w, 2); b["d"] = round(d, 2)
         b["roof"] = roof_kind(b["type"], w, d)
@@ -292,7 +295,7 @@ def build(osm_path, out_path, bbox, store_path=None):
                 t = max(0, min(1, ((b["cx"] - x1) * vx + (b["cz"] - z1) * vz) / L2))
                 px, pz = x1 + vx * t, z1 + vz * t
                 best = min(best, math.hypot(b["cx"] - px, b["cz"] - pz))
-            if best < 120 and b["w"] < 22 and b["d"] < 22 and b["type"] in ("yes", "detached", "house", "terrace"):
+            if best < 200 and b["w"] < 22 and b["d"] < 22 and b["type"] in ("yes", "detached", "house", "terrace"):
                 b["deliver"] = True
     dels = [b for b in buildings if b.get("deliver")]
     if len(dels) > 16:
