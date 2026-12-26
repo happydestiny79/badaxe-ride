@@ -2,199 +2,113 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tampa — one tile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>West Butler — a newspaper route in Bad Axe</title>
 <style>
-  html,body{margin:0;height:100%;background:#0d1117;overflow:hidden;font:12px/1.4 ui-monospace,monospace;color:#c9d1d9}
-  #hud{position:fixed;left:12px;top:12px;background:#0d1117cc;border:1px solid #30363d;border-radius:6px;padding:10px 12px;white-space:pre}
-  #hud b{color:#58a6ff;font-weight:600}
+  :root{--ink:#f6efe2;--dim:#c9bda9;--amber:#ffb45e;--red:#ff5b4a;--blue:#69c7e8;--panel:#14181bcc;--line:#ffb45e55}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);
+    font:14px/1.35 "Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    box-shadow:0 6px 24px #0008;backdrop-filter:blur(4px)}
+  #top{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  #healthBox{width:250px;padding:8px 10px 9px}
+  .label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  #healthWrap{height:14px;margin:5px 0 4px;border-radius:7px;background:#0009;overflow:hidden;border:1px solid #ffffff22}
+  #healthBar{height:100%;width:100%;border-radius:6px;
+    background:linear-gradient(90deg,#ff4b3a,#ff9a3c 55%,#ffd166);transition:width .18s linear}
+  #healthText{font-size:12px;font-weight:700}
+  #cashBox{min-width:170px;padding:8px 12px;text-align:right}
+  #cash{font-size:24px;font-weight:800;color:#ffd166;line-height:1}
+  #cashLabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+  #timeBox{min-width:150px;padding:7px 12px;text-align:center}
+  #time{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+  #date{font-size:11px;color:var(--dim)}
+  #streetBar{position:absolute;left:50%;top:12px;transform:translateX(-50%);
+    padding:7px 16px;text-align:center;white-space:nowrap;max-width:70vw}
+  #streetName{font-size:16px;font-weight:800}
+  #streetSub{font-size:11px;color:var(--dim)}
+  #routeBox{position:absolute;left:14px;bottom:14px;padding:9px 12px;min-width:230px}
+  #papers{font-size:20px;font-weight:800}
+  #objective{font-size:12px;color:var(--dim);margin-top:2px}
+  #papersLeft{color:#9fe6b0}
+  #help{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+    padding:6px 12px;font-size:11px;color:#e8dccb;text-align:center;white-space:nowrap}
+  kbd{background:#ffffff1a;border:1px solid #ffffff33;border-bottom-width:2px;border-radius:4px;
+    padding:1px 5px;font:inherit;font-size:10px}
+  #mapBox{position:absolute;right:14px;bottom:14px;padding:7px}
+  #map{width:232px;height:232px;display:block;border-radius:6px;background:#0d1a12}
+  #mapCaption{font-size:10px;color:var(--dim);text-align:center;margin-top:4px;letter-spacing:.1em;text-transform:uppercase}
+  #prompt{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);
+    padding:9px 16px;font-size:15px;font-weight:700;display:none}
+  #prompt.show{display:block;animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{50%{transform:translateX(-50%) scale(1.035)}}
+  #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:34px;font-weight:900;
+    text-shadow:0 3px 18px #000a;opacity:0;transition:opacity .3s}
+  #msg.show{opacity:1}
+  #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:12px;
+    align-items:center;justify-content:center;background:#0d1117;transition:opacity .6s}
+  #load.done{opacity:0;pointer-events:none}
+  #load h1{margin:0;font-size:26px;letter-spacing:.04em}
+  #load p{margin:0;color:var(--dim);font-size:13px}
+  #loadBar{width:260px;height:8px;border-radius:6px;background:#ffffff1a;overflow:hidden}
+  #loadFill{height:100%;width:0;background:linear-gradient(90deg,#ffb45e,#ff6b57);transition:width .3s}
+  #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+    border-radius:50%;background:#ffffffaa;box-shadow:0 0 6px #000a}
+  @media (max-width:760px){
+    #healthBox{width:170px}#cashBox{min-width:120px}#timeBox{min-width:110px}
+    #streetName{font-size:13px}#streetSub{display:none}
+    #routeBox{min-width:170px}#help{display:none}
+    #map{width:150px;height:150px}#mapCaption{display:none}
+    #msg{font-size:24px}
+  }
 </style>
 </head>
 <body>
-<div id="hud">loading tile…</div>
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js",
-            "three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
-</script>
-<script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-
-const T = await (await fetch('tile.json')).json();
-const m = T.meta, W = m.widths;
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9fc4e8);
-scene.fog = new THREE.Fog(0x9fc4e8, 900, 2600);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
-
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 1, 6000);
-camera.position.set(320, 220, 420);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 10, 0);
-controls.maxPolarAngle = Math.PI/2.05;
-controls.update();
-
-scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x35404d, 1.1));
-const sun = new THREE.DirectionalLight(0xfff2d8, 2.0);
-sun.position.set(-300, 500, 260);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.bias = -0.0008;
-sun.shadow.normalBias = 0.6;
-const sc = sun.shadow.camera;
-sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.far = 1600;
-scene.add(sun);
-
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(4000, 4000),
-  new THREE.MeshStandardMaterial({color:0x6f7a6a, roughness:1}));
-ground.rotation.x = -Math.PI/2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// --- helper: merge non-indexed triangles into one geometry per material ---
-function merge(tris){
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
-  g.computeVertexNormals();
-  return g;
-}
-function tri(out, a, b, c){
-  out.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2]);
-}
-
-// --- streets: flat ribbons, width by class ---
-const streetByClass = {};
-for (const s of T.streets) (streetByClass[s.c] ||= []).push(s);
-const streetMat = {
-  highway:  new THREE.MeshStandardMaterial({color:0x3b3f45, roughness:0.95}),
-  arterial: new THREE.MeshStandardMaterial({color:0x44484e, roughness:0.95}),
-  collector:new THREE.MeshStandardMaterial({color:0x4a4e54, roughness:0.95}),
-  local:    new THREE.MeshStandardMaterial({color:0x51555b, roughness:0.95}),
-  service:  new THREE.MeshStandardMaterial({color:0x585c62, roughness:1}),
-  path:     new THREE.MeshStandardMaterial({color:0x8b8577, roughness:1}),
-};
-let streetTris = 0;
-for (const [cls, list] of Object.entries(streetByClass)){
-  const tris = [], hw = (W[cls] ?? 7) / 2;
-  for (const {p} of list){
-    for (let i=0;i<p.length-1;i++){
-      const [x1,z1]=p[i], [x2,z2]=p[i+1];
-      const dx=x2-x1, dz=z2-z1, L=Math.hypot(dx,dz); if (L<0.5) continue;
-      const nx=-dz/L*hw, nz=dx/L*hw;
-      const A=[x1+nx,0.05,z1+nz], B=[x1-nx,0.05,z1-nz],
-            C=[x2+nx,0.05,z2+nz], D=[x2-nx,0.05,z2-nz];
-      tri(tris,A,C,B); tri(tris,C,D,B);
-    }
-  }
-  if (!tris.length) continue;
-  const mesh = new THREE.Mesh(merge(tris), streetMat[cls] ?? streetMat.local);
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-  streetTris += tris.length/9;
-}
-
-// --- water ---
-const waterTris = [];
-for (const w of T.water){
-  const pts = w.p.slice(0, -1).map(([x,z]) => new THREE.Vector2(x, z));
-  const idx = THREE.ShapeUtils.triangulateShape(pts, []);
-  for (const [a,b,c] of idx) tri(waterTris, [pts[a].x,0.15,pts[a].y], [pts[c].x,0.15,pts[c].y], [pts[b].x,0.15,pts[b].y]);
-}
-if (waterTris.length)
-  scene.add(new THREE.Mesh(merge(waterTris), new THREE.MeshStandardMaterial({color:0x2f6f8f, roughness:0.25, metalness:0.1})));
-
-// --- buildings: extruded footprints, height from tags else median (guessed) ---
-const bTris = [], bTrisG = [], capTris = [];
-const tint = (k) => {
-  const h = [...(k||'building')].reduce((a,c)=>a+c.charCodeAt(0),0);
-  return new THREE.Color().setHSL(0.09 + (h%7)*0.012, 0.10, 0.52 + (h%5)*0.035);
-};
-let tallest = 0;
-for (const b of T.buildings){
-  const pts = b.p.slice(0, -1).map(([x,z]) => new THREE.Vector2(x, z));
-  if (pts.length < 3) continue;
-  const idx = THREE.ShapeUtils.triangulateShape(pts, []);
-  const h = b.h;
-  const out = b.g ? bTrisG : bTris;
-  tallest = Math.max(tallest, h);
-  for (const [a,c,d] of idx) tri(out, [pts[a].x,h,pts[a].y], [pts[c].x,h,pts[c].y], [pts[d].x,h,pts[d].y]);
-  for (let i=0;i<pts.length;i++){
-    const p1 = pts[i], p2 = pts[(i+1)%pts.length];
-    tri(out, [p1.x,0,p1.y], [p2.x,0,p2.y], [p2.x,h,p2.y]);
-    tri(out, [p1.x,0,p1.y], [p2.x,h,p2.y], [p1.x,h,p1.y]);
-  }
-}
-// split into meshes by material so guessed heights read differently
-function addBuildings(tris, color, rough){
-  if (!tris.length) return;
-  const mesh = new THREE.Mesh(merge(tris), new THREE.MeshStandardMaterial({color, roughness:rough, side:THREE.DoubleSide}));
-  mesh.castShadow = true;      // no receiveShadow: kills shadow acne stripes on facades
-  scene.add(mesh);
-}
-addBuildings(bTris, 0xd8cdb6, 0.85);   // tagged height
-addBuildings(bTrisG, 0xb6a894, 0.9);   // guessed height (flag)
-
-const c = m.counts;
-document.getElementById('hud').textContent =
-`Tampa, FL — ONE OSM TILE
-bbox ${m.bbox.map(v=>v.toFixed(4)).join(', ')}
-streets   ${c.streets} ways / ${streetTris} quads
-buildings ${c.buildings}  (guessed h: ${c.guessed})
-water     ${c.water} polys  tallest ${tallest.toFixed(0)} m
-fallback height ${m.fallback_height} m
-${m.attribution}
-orbit: drag / wheel   ·   R = ride (W/S throttle, A/D steer, Shift fast)`;
-
-// --- rider: first-person ride ---
-const clock = new THREE.Clock();
-const keys = {};
-const rider = {on:false, x:0, z:0, yaw:0, v:0};
-window.rider = rider;
-addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  keys[k] = true;
-  if (k === 'r'){
-    rider.on = !rider.on;
-    controls.enabled = !rider.on;
-    if (rider.on) camera.position.set(rider.x, 1.7, rider.z);
-    else { controls.target.set(0, 10, 0); camera.position.set(320, 220, 420); controls.update(); }
-  }
-});
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-function step(dt){
-  if (rider.on){
-    if (keys['a'] || keys['arrowleft'])  rider.yaw += 1.7*dt;
-    if (keys['d'] || keys['arrowright']) rider.yaw -= 1.7*dt;
-    const want = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 0.6 : 0);
-    const top = keys['shift'] ? 12 : 4.5;
-    rider.v += (want*top - rider.v) * Math.min(1, 3*dt);
-    rider.x -= Math.sin(rider.yaw) * rider.v * dt;
-    rider.z -= Math.cos(rider.yaw) * rider.v * dt;
-    camera.position.set(rider.x, 1.7, rider.z);
-    camera.rotation.set(0, rider.yaw, 0, 'YXZ');
-  } else {
-    controls.update();
-  }
-  renderer.render(scene, camera);
-}
-renderer.setAnimationLoop(() => setAnimationLoopStep());
-function setAnimationLoopStep(){ step(Math.min(clock.getDelta(), 0.05)); }
-window.step = window.tick = (n = 1, dt = 1/60) => { for (let i=0;i<n;i++) step(dt); };
-window.player = { toggle: (on) => { keys['w']=false; rider.on = on ?? !rider.on; controls.enabled = !rider.on;
-  if (rider.on) camera.position.set(rider.x, 1.7, rider.z);
-  else { controls.target.set(0,10,0); camera.position.set(320,220,420); controls.update(); } } };
-window.__ready = {streets: c.streets, buildings: c.buildings, meshes: scene.children.length, tallest, rider};
-
-</script>
+<div id="app"></div>
+<div id="hud">
+  <div id="top">
+    <div id="healthBox" class="panel">
+      <div class="label">Bike health</div>
+      <div id="healthWrap"><div id="healthBar"></div></div>
+      <div id="healthText">100 / 100</div>
+    </div>
+    <div id="streetBar" class="panel">
+      <div id="streetName">West Butler Street</div>
+      <div id="streetSub">Bad Axe, Michigan · after the rain</div>
+    </div>
+    <div id="cashBox" class="panel">
+      <div id="cashLabel">Cash</div>
+      <div id="cash">$0</div>
+    </div>
+  </div>
+  <div id="timeBox" class="panel">
+    <div id="time">6:42 PM</div>
+    <div id="date">Friday, 25 Dec 2026</div>
+  </div>
+  <div id="routeBox" class="panel">
+    <div class="label">Morning route</div>
+    <div id="papers">Papers <span id="papersLeft">14</span>/14</div>
+    <div id="objective">Ride Butler, deliver, get paid.</div>
+  </div>
+  <div id="help" class="panel">
+    <kbd>W</kbd>/<kbd>S</kbd> drive · <kbd>A</kbd>/<kbd>D</kbd> steer · <kbd>Shift</kbd> fast · <kbd>E</kbd> deliver · <kbd>R</kbd> reset
+  </div>
+  <div id="mapBox" class="panel">
+    <canvas id="map" width="232" height="232"></canvas>
+    <div id="mapCaption">Minimap · West Butler</div>
+  </div>
+  <div id="prompt" class="panel">E — deliver newspaper</div>
+  <div id="msg"></div>
+  <div id="dot"></div>
+</div>
+<div id="load">
+  <h1>West Butler Street</h1>
+  <p>Loading real OSM footprints, the hill profile and the wet street…</p>
+  <div id="loadBar"><div id="loadFill"></div></div>
+</div>
+<script type="module" src="./js/main.js"></script>
 </body>
 </html>
