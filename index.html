@@ -55,6 +55,8 @@
   #load.done{opacity:0;pointer-events:none}
   #load h1{margin:0;font-size:26px;letter-spacing:.04em}
   #load p{margin:0;color:var(--dim);font-size:13px}
+  #load p{animation:pulse 1.25s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
   #loadBar{width:260px;height:8px;border-radius:6px;background:#ffffff1a;overflow:hidden}
   #loadFill{height:100%;width:0;background:linear-gradient(90deg,#ffb45e,#ff6b57);transition:width .3s}
   #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
