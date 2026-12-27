@@ -21,7 +21,7 @@ Thread: `1586182425984376974`
 - Slice 4: mobile quality caps (pixelRatio 1.5 / shadow 1024 vs desktop 2 / 2048) + debug
   `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house.
 - Slice 5: route-complete overlay + `inspectNearest` frames the nearest unfinished delivery's house.
-- Slice 6 (this PR): public-repo cleanup and a live-scene visual pass.
+- PRs #10/#11 merged: public-repo cleanup and a live-scene visual pass.
   - Removed ~20 MB of dead weight from the public repo: `refs/` (11 MB incl. the copyrighted 1959
     *Bad Axian* scans), `shots/` (6.7 MB QA PNGs), `baxe_raw.json`, `tile-westbutler-backup.json`,
     `baxe_store.json`, plus the stale `history.html` / `compare.html` / `index-tampa.html` /
@@ -36,6 +36,7 @@ Thread: `1586182425984376974`
     colour-0x0a1418 surface).
   - Intro message is now a compact toast under the street bar (was 34 px bold text across the middle
     of the spawn view) and lasts 2.6 s instead of 4.2 s.
+- Headless smoke test `tools/smoke_test.py` + `.github/workflows/smoke.yml`; local SMOKE_OK (14/$0 → first stop 13/$5; 870/1797/14; no console/page errors); GitHub Actions run pending.
 
 ## Locked
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
@@ -55,6 +56,7 @@ Thread: `1586182425984376974`
 - Headless SwiftShader is slow: 1280×800 at dpr 2 wedges `Page.captureScreenshot`; verification shots
   use dpr 1 or the in-page `window.__game.shot()`.
 - Mobile caps are code-verified (1.5/1024 vs 2/2048), not device-measured.
+- GitHub Actions run pending; local smoke passes. Visual polish/mobile/live QA are Grok Bot lane per STATUS handoff; Hermes pauses visual edits. Content repo status report is diverged/needs merge/ff-only; no force-push.
 
 ## Handoff
 - One owner at a time. This repo currently sits in the Hermes (0-to-1) lane: gameplay, core loop, tests.
