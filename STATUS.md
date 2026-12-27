@@ -41,16 +41,12 @@ Thread: `1586182425984376974`
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- This PR: repo cleanup + spawn/framing/sky/ground visual pass. Verified headless at 1280×800 and
-  390×844 (`touchMode` true): road and houses in frame, sky renders, no console errors, 14 deliveries
-  present, `stats()` reports 1797 buildings / 870 streets.
+- None — PRs #1–#11 merged; no open PRs. This PR syncs STATUS.md to the merged state.
 
 ## Known issues
 - Prior paper-route/realism work was committed directly to `main` before this branch rule; earlier work
   does not rewrite history. All changes since use feature branches + PRs.
-- No `.github/workflows` and no automated tests in this repo; verification is the headless `window.__game`
-  API run by hand. Candidate next slice: a small node/Playwright smoke that spawns, teleports to the
-  first stop, delivers, and asserts papers/cash, then wire it into Actions.
+- No workflows/tests before this slice; verification is the headless `window.__game` API run by hand. PR #13 adds a headless Playwright smoke (`tools/smoke_test.py`) plus a GitHub Actions workflow (`.github/workflows/smoke.yml`); OpenWiki Update stays absent/disabled.
 - Heights are estimates — OSM has no height tags in this tile.
 - Building art is still flat brick/roof cards; no vegetation or props along the route corridor, and the
   houses read as plain orange boxes at close range. Visual polish belongs to the Grok Bot lane once the
@@ -64,6 +60,5 @@ Thread: `1586182425984376974`
   Visual polish / mobile ergonomics / live QA move to Grok Bot when the owner says so — from that point
   Hermes pauses edits here until it is handed back.
 
-## Single next step
-- Approve or reject this cleanup PR. If approved, next slice = headless smoke test wired into GitHub
-  Actions (spawn → first stop → deliver → assert 13 papers / $5).
+- Single next step
+- Approve/merge PR #13 (headless smoke test + GitHub Actions: spawn → first stop → deliver → assert 13 papers / $5). STATUS handoff: Hermes lane = core loop/tests; visual polish/mobile ergonomics/live QA = Grok Bot; Hermes pauses visual edits until handed back.
