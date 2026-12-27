@@ -1,2 +1,8 @@
-tampa_raw.osm
+# Overpass / raw OSM caches (regenerable with baxe_tile.py)
+baxe_raw.json
+baxe_store.json
 *.osm
+
+# Research reference material and QA screenshots stay out of the public repo
+refs/
+shots/
