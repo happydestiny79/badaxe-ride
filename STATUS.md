@@ -41,7 +41,8 @@ Thread: `1586182425984376974`
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- None — PRs #1–#11 merged; no open PRs. This PR syncs STATUS.md to the merged state.
+- PR #13 — test: headless smoke + Actions CI (this PR), stacked on PR #12.
+- PR #12 — chore: sync STATUS.md after PR #11 merge (in review; included in PR #13).
 
 ## Known issues
 - Prior paper-route/realism work was committed directly to `main` before this branch rule; earlier work
@@ -61,4 +62,4 @@ Thread: `1586182425984376974`
   Hermes pauses edits here until it is handed back.
 
 - Single next step
-- Approve/merge PR #13 (headless smoke test + GitHub Actions: spawn → first stop → deliver → assert 13 papers / $5). STATUS handoff: Hermes lane = core loop/tests; visual polish/mobile ergonomics/live QA = Grok Bot; Hermes pauses visual edits until handed back.
+- Approve/merge PR #13 (smoke/CI); next slice per handoff: Grok Bot visual/mobile/live QA, or Hermes core-loop/test follow-ups — not started pending approval.
