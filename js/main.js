@@ -193,14 +193,19 @@ for (const d of world.deliveries) {
 }
 
 // ---------------------------------------------------------------- state
-const spawn = { x: 3200, z: -613, yaw: 1.57 };
+// Spawn on the M-142 / Sand Beach Road junction at the west end of the route,
+// facing east down the street: the first houses (and the whole 14-stop row) are
+// then in frame instead of an empty plain.
+const spawn = { x: 3300, z: -613, yaw: -1.525 };
 const player = { x: spawn.x, z: spawn.z, yaw: spawn.yaw, speed: 0, health: 100, cash: 0, papers: 14 };
 const keys = {};
 const touch = { fwd: 0, steer: 0 };
 let minutes = 7 * 60;
 let mode = 'follow';
-const camSmooth = new THREE.Vector3(player.x, 4, player.z + 6);
-const lookSmooth = new THREE.Vector3(player.x, 2, player.z - 8);
+const spawnFx = -Math.sin(spawn.yaw), spawnFz = -Math.cos(spawn.yaw);
+const spawnY = world.heightAt(spawn.x, spawn.z);
+const camSmooth = new THREE.Vector3(spawn.x - spawnFx * 4.8, spawnY + 2.9, spawn.z - spawnFz * 4.8);
+const lookSmooth = new THREE.Vector3(spawn.x + spawnFx * 9, spawnY + 1.4, spawn.z + spawnFz * 9);
 const msgTimer = { t: 0, text: '' };
 
 function showMsg(text, ms = 1600) {
@@ -351,8 +356,8 @@ function resetRun() {
   player.speed = 0; player.health = 100; player.cash = 0; player.papers = 14;
   minutes = 7 * 60;
   for (const b of deliveryBoxes) { b.done = false; b.group.visible = true; }
-  camSmooth.set(player.x, 4, player.z + 6);
-  lookSmooth.set(player.x, 2, player.z - 8);
+  camSmooth.set(player.x - spawnFx * 4.8, world.heightAt(player.x, player.z) + 2.9, player.z - spawnFz * 4.8);
+  lookSmooth.set(player.x + spawnFx * 9, world.heightAt(player.x, player.z) + 1.4, player.z + spawnFz * 9);
   showMsg('New route', 1200);
 }
 
@@ -615,4 +620,4 @@ $('loadFill').style.width = '100%';
 setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 window.__game.ready = true;
-showMsg('Route 1 · Sand Beach Road (M-142)\n14 papers. ' + (touchMode ? 'Tap Deliver at each house.' : 'Deliver with E.'), 4200);
+showMsg('Sand Beach Road (M-142)\n14 papers · ' + (touchMode ? 'tap Deliver at each house.' : 'E at each house.'), 2600);

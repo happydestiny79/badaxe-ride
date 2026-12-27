@@ -1,38 +1,69 @@
 # Bad Axe Paper Route — STATUS
 
-Last updated: 2026-12-26
-Project: Bad Axe paper route (`badaxe-ride`)
+Last updated: 2026-12-27
+Project: Bad Axe paper route (`badaxe-ride`, local clone `~/Projects/city-bike`)
+Live: https://happydestiny79.github.io/badaxe-ride/
 Thread: `1586182425984376974`
 
 ## Accepted
 - Paper route on Sand Beach Road / M-142: 14 unique stops, **E** delivers, $70 route, **R** resets.
-- Clock starts 7:00 AM (whole minutes); no hidden collision damage; spawn at a road view.
+- Clock starts 7:00 AM (whole minutes); no hidden collision damage.
+- Spawn moved to the M-142 / Sand Beach Road junction (3300, -613) facing east down the street: the
+  first delivery house is 57 m ahead and the 14-stop row runs away from the camera. The old spawn
+  (3200, -613, yaw 1.57) faced **west**, away from the route, which is why the live page opened on an
+  empty plain of ground.
 - Building heights varied (route houses 6.8–7.7 m; tile 3–18 m), still flagged estimates — OSM has no height tags.
 - Stops spread to 200 m off the road; parked cars along parts of the route.
-- Historical picture sources (`history.html`) and comparison page (`compare.html`) are research/reference only; yearbook scans are copyrighted and are not in-game assets.
-- Mobile/debug slice: touch joystick (drive/steer), Deliver/Reset buttons, and in-app PNG screenshot download (mobile 81,807 B / 390×844; desktop 228,410 B / 800×450); HUD overlaps fixed; stale “West Butler” boot message removed.
-- Window/door canvas textures re-enabled (glass/door cards); scene reports 9 map meshes including 128×128 window cards with valid UVs; no shader/console errors.
-- Touch copy/prompt: mobile objective/prompt/route-complete/reset strings use “Tap Deliver”/“Tap Reset”; desktop keeps E/R. Full 14-delivery loop verified headless (0 papers/$70 → Reset 14/$0).
-- All PRs #1–#6 merged; PRs #5/#6 merged and live-verified: objective “Tap Deliver…”, 9 map meshes incl. 2×128 window textures, screenshot 189,249 B, zero console/page errors.
-- Slice 4: mobile quality caps (pixelRatio 1.5 / shadow 1024 vs desktop 2 / 2048) + debug `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house. Headless 390×844 dpr2 and 800×450 dpr2 verified; quick delivery 14→13/$5; four-side house montage shows a textured door; no console errors.
-- Slice 5: route-complete overlay (mobile full loop 0/$70, overlay visible/text, reset via `#completeReset` returns 14/$0; objective/msg correct) + `inspectNearest` frames the nearest unfinished delivery's house from the delivery side (delivery 3349.1,-616.0 / house 3350.5,-586.5, 17.55 m). Desktop full loop headless timed out in SwiftShader; mobile covers the core.
-- PRs #7/#8 merged; route-complete overlay/delivery-side inspect in main. Mobile full loop/overlay/reset pass; desktop full loop headless timeout.
+- Mobile/debug slice: touch joystick, Deliver/Reset buttons, in-app PNG screenshot download; HUD overlaps fixed.
+- Window/door canvas textures enabled; 9 map meshes including 128×128 window cards with valid UVs.
+- Touch copy/prompt: mobile strings use “Tap Deliver”/“Tap Reset”; desktop keeps E/R. Full 14-delivery
+  loop verified headless (0 papers/$70 → Reset 14/$0).
+- Slice 4: mobile quality caps (pixelRatio 1.5 / shadow 1024 vs desktop 2 / 2048) + debug
+  `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house.
+- Slice 5: route-complete overlay + `inspectNearest` frames the nearest unfinished delivery's house.
+- Slice 6 (this PR): public-repo cleanup and a live-scene visual pass.
+  - Removed ~20 MB of dead weight from the public repo: `refs/` (11 MB incl. the copyrighted 1959
+    *Bad Axian* scans), `shots/` (6.7 MB QA PNGs), `baxe_raw.json`, `tile-westbutler-backup.json`,
+    `baxe_store.json`, plus the stale `history.html` / `compare.html` / `index-tampa.html` /
+    `tampa_tile.py`. Repo content: 69 MB → 22 MB. `.gitignore` now covers the caches.
+  - `README.md` rewritten for Bad Axe (the old one was the Tampa README and pointed at the Tampa
+    Pages URL); `deploy.sh` no longer says Tampa.
+  - Ground plane enlarged to cover the whole tile (4200 × 2400) and every OSM way clipped to the tile,
+    so roads no longer run past the edge of the ground into black.
+  - Sky sphere parked on the tile centre; the camera used to sit outside it (black sky).
+  - Cloud sprites deleted — they rendered as a hard-edged grey slab across the dawn sky.
+  - Puddles brightened and capped (they read as black holes at close range, metalness 0.95 on a
+    colour-0x0a1418 surface).
+  - Intro message is now a compact toast under the street bar (was 34 px bold text across the middle
+    of the spawn view) and lasts 2.6 s instead of 4.2 s.
 
 ## Locked
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- None — PRs #1–#8 merged; no open PRs. This PR syncs STATUS.md to the merged state.
+- This PR: repo cleanup + spawn/framing/sky/ground visual pass. Verified headless at 1280×800 and
+  390×844 (`touchMode` true): road and houses in frame, sky renders, no console errors, 14 deliveries
+  present, `stats()` reports 1797 buildings / 870 streets.
 
 ## Known issues
-- Prior paper-route/realism work was committed directly to `main` before this branch rule; earlier work does not rewrite history. Future slices use feature branches + PRs.
-- No `.github/workflows` in the repo; no OpenWiki Update workflow present (keep absent/disabled).
-- Heights are estimates; only the M-142 photo is a real road view; yearbook pages are copyrighted research-only.
-- Parked project paths were not present under `~/Projects`; no changes made.
-- Headless SwiftShader is slow: the 1280×720 page.click download timed out on actionability, but the button/download is verified at 800×450 and 390×844; desktop drive is slow in headless, while keyboard/E/R and touch input are verified.
-- Inspect single-side still solid: `inspectNearest` now frames the delivery house but the delivery side is wood siding; the four-side montage (PR #6) shows a textured door on one quadrant. Window/door-side selection needs metadata/four-side sheet (slice 6). Window cards remain 128×128 with valid UVs.
-- Mobile caps are code-verified (1.5/1024 vs 2/2048), not device-measured; headless SwiftShader is slow and the desktop full loop timed out (mobile full loop/overlay/reset pass).
-- Headless HUD lag after the full-delivery loop was a frame-timing artifact; forced frames confirmed the route-complete/reset copy.
+- Prior paper-route/realism work was committed directly to `main` before this branch rule; earlier work
+  does not rewrite history. All changes since use feature branches + PRs.
+- No `.github/workflows` and no automated tests in this repo; verification is the headless `window.__game`
+  API run by hand. Candidate next slice: a small node/Playwright smoke that spawns, teleports to the
+  first stop, delivers, and asserts papers/cash, then wire it into Actions.
+- Heights are estimates — OSM has no height tags in this tile.
+- Building art is still flat brick/roof cards; no vegetation or props along the route corridor, and the
+  houses read as plain orange boxes at close range. Visual polish belongs to the Grok Bot lane once the
+  owner hands it over.
+- Headless SwiftShader is slow: 1280×800 at dpr 2 wedges `Page.captureScreenshot`; verification shots
+  use dpr 1 or the in-page `window.__game.shot()`.
+- Mobile caps are code-verified (1.5/1024 vs 2/2048), not device-measured.
+
+## Handoff
+- One owner at a time. This repo currently sits in the Hermes (0-to-1) lane: gameplay, core loop, tests.
+  Visual polish / mobile ergonomics / live QA move to Grok Bot when the owner says so — from that point
+  Hermes pauses edits here until it is handed back.
 
 ## Single next step
-- Approve slice 6 (PR #10, stacked on this status sync); slice 6: inspect door/window-side metadata or four-side sheet + visual pass — not started pending approval.
+- Approve or reject this cleanup PR. If approved, next slice = headless smoke test wired into GitHub
+  Actions (spawn → first stop → deliver → assert 13 papers / $5).

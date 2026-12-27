@@ -49,6 +49,22 @@ export async function createWorld(T, renderer) {
     return (a * (1 - ax) + b * ax) * (1 - ay) + (c * (1 - ax) + d * ax) * ay;
   }
 
+  // ---------------------------------------------------------------- tile clip
+  // An Overpass way that crosses the tile edge comes back with its full geometry,
+  // so a route road can run kilometres past the data (and past the ground plane).
+  // Keep only the points inside the tile, splitting each way into contiguous runs.
+  const IN_X = (E - W) * KX, IN_ZMIN = -(N - S) * KZ;
+  const inTile = (x, z) => x > -40 && x < IN_X + 40 && z > IN_ZMIN - 40 && z < 40;
+  const streets = [];
+  for (const st of T.streets) {
+    let run = [];
+    for (const pt of st.p) {
+      if (inTile(pt[0], pt[1])) run.push(pt);
+      else { if (run.length > 1) streets.push({ ...st, p: run }); run = []; }
+    }
+    if (run.length > 1) streets.push({ ...st, p: run });
+  }
+
   const loader = new THREE.TextureLoader();
   const rnd = mulberry32(987654321);
 
@@ -67,7 +83,7 @@ export async function createWorld(T, renderer) {
   ]);
 
   // ---------------------------------------------------------------- terrain
-  const GND_W = 3400, GND_D = 3000;
+  const GND_W = 4200, GND_D = 2400;
   const groundGeo = new THREE.PlaneGeometry(GND_W, GND_D, 280, 240);
   groundGeo.rotateX(-Math.PI / 2);
   // The city spans local x 0..(E-W)*KX and z -(N-S)*KZ..0. Centre the ground on it.
@@ -103,7 +119,7 @@ export async function createWorld(T, renderer) {
 
   // ---------------------------------------------------------------- roads
   const dashClasses = new Set(['motorway', 'trunk', 'primary', 'secondary']);
-  for (const st of T.streets) {
+  for (const st of streets) {
     const p = st.p, w = st.w;
     // walk in segments, splitting long ones
     let carry = null, carryD = 0;
@@ -191,6 +207,9 @@ export async function createWorld(T, renderer) {
   const ROUTE_NAMES = new Set(['Sand Beach Road', 'M-142', 'M 142', 'East Huron Avenue', 'West Butler Street']);
   const _roadLen = (s) => { const p = s.p || []; let L = 0; for (let i = 0; i < p.length - 1; i++) L += Math.hypot(p[i+1][0]-p[i][0], p[i+1][1]-p[i][1]); return L; };
   let wb = null;
+  // NOTE: the route road is picked from the UNCLIPPED ways. Clipping shortens the far
+  // end of Sand Beach Road below East Huron Avenue, which would switch `wb` to the wrong
+  // road and stack all 14 delivery doors on one point (East Huron's east end).
   for (const s of T.streets) if (ROUTE_NAMES.has(s.n) && (!wb || _roadLen(s) > _roadLen(wb))) wb = s;
   const wbP = wb ? wb.p : [];
 
@@ -595,7 +614,7 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
   // ---------------------------------------------------------------- puddles
   const puddleSpots = [];
   for (let attempt = 0; attempt < 1200 && puddleSpots.length < 150; attempt++) {
-    const st = T.streets[Math.floor(rnd() * T.streets.length)];
+    const st = streets[Math.floor(rnd() * streets.length)];
     if (!['residential', 'tertiary', 'secondary', 'unclassified'].includes(st.c)) continue;
     const p = st.p;
     if (p.length < 2) continue;
@@ -608,7 +627,7 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     const px = cx - (z2 - z1) / len * off, pz = cz + (x2 - x1) / len * off;
     if (nearBuilding(px, pz, 1.0)) continue;
     if (puddleSpots.some((q) => Math.hypot(q[0] - px, q[1] - pz) < 3)) continue;
-    const r = 0.8 + rnd() * 3.6;
+    const r = 0.7 + rnd() * 2.0;
     puddleSpots.push([px, pz, r]);
   }
   for (const [x, z, r] of puddleSpots) {
@@ -623,7 +642,7 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     }
   }
   const puddleMat = new THREE.MeshStandardMaterial({
-    color: 0x0a1418, roughness: 0.04, metalness: 0.95, envMapIntensity: 1.8,
+    color: 0x2b3a44, roughness: 0.16, metalness: 0.55, envMapIntensity: 1.2,
   });
   const puddles = new THREE.Mesh(merged(puddleGeo, []), puddleMat);
   puddles.receiveShadow = false;
@@ -631,7 +650,7 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
 
   // potholes (dark scars on the road)
   for (let i = 0; i < 90; i++) {
-    const st = T.streets[Math.floor(rnd() * T.streets.length)];
+    const st = streets[Math.floor(rnd() * streets.length)];
     if (!['residential', 'tertiary', 'secondary'].includes(st.c)) continue;
     const p = st.p;
     if (p.length < 2) continue;
@@ -720,33 +739,12 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
       }`,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3200, 32, 16), skyMat);
+  sky.position.set(cityCX, 220, cityCZ); // sit on the tile centre so the camera is always inside
   group.add(sky);
 
-  const cloudCanvas = makeCanvas(256, 128, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    for (let i = 0; i < 26; i++) {
-      const x = 30 + rnd() * (w - 60), y = 40 + rnd() * (h - 90);
-      const r = 20 + rnd() * 45;
-      const grd = g.createRadialGradient(x, y, 2, x, y, r);
-      grd.addColorStop(0, 'rgba(58,60,64,0.55)');
-      grd.addColorStop(0.6, 'rgba(70,70,74,0.30)');
-      grd.addColorStop(1, 'rgba(70,70,74,0)');
-      g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-  });
-  const cloudTex = new THREE.CanvasTexture(cloudCanvas);
-  cloudTex.colorSpace = THREE.SRGBColorSpace;
-  for (let i = 0; i < 12; i++) {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: cloudTex, transparent: true, opacity: 0.75, depthWrite: false,
-      color: 0x9a9aa0, fog: false,
-    }));
-    const a = (i / 12) * Math.PI * 2 + rnd() * 0.6;
-    const r = 900 + rnd() * 1400;
-    sp.position.set(Math.cos(a) * r, 260 + rnd() * 420, Math.sin(a) * r - 900);
-    sp.scale.set(700 + rnd() * 900, 260 + rnd() * 300, 1);
-    group.add(sp);
-  }
+  // Cloud sprites were removed: the 256x128 canvas stretched to a 700-1600 px
+  // sprite read as a hard-edged grey slab over the dawn sky. The sky shader
+  // carries the gradient + sun glow on its own.
 
   console.log('WORLD buildings');
   // ---------------------------------------------------------------- environment map
