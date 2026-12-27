@@ -619,5 +619,6 @@ world.group.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
 $('loadFill').style.width = '100%';
 setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
+// No boot toast: the route box already names the street, the paper count and the deliver
+// key, so a message here just repeats the HUD and covers the middle of the scene.
 window.__game.ready = true;
-showMsg('Sand Beach Road (M-142)\n14 papers · ' + (touchMode ? 'tap Deliver at each house.' : 'E at each house.'), 2600);
