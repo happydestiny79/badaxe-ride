@@ -1,0 +1,41 @@
+name: screenshots
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm live URL
+        run: |
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$LIVE_URL" || true)
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "live URL did not return 200"
+          exit 1
+        env:
+          LIVE_URL: https://happydestiny79.github.io/badaxe-ride/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Playwright
+        run: |
+          npm i -D playwright
+          npx playwright install --with-deps chromium
+      - name: Shoot both viewports
+        run: node tools/shot.mjs
+        env:
+          LIVE_URL: https://happydestiny79.github.io/badaxe-ride/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/ci/
+          if-no-files-found: error
