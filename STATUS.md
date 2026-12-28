@@ -17,8 +17,8 @@ _Updated: 2026-12-28 by Hermes_
 ## Test results
 
 - Suite: `python tools/smoke_test.py` + `python tools/smoke_route_test.py` — 2/2 passed locally (`SMOKE_OK`, `ROUTE_SMOKE_OK`).
-- CI: smoke/route workflow green on PR #15; PR #16 CI pending at write (check before merge).
-- Screenshots: `.github/workflows/screenshots.yml` + `tools/shot.mjs` added; first run after merge (artifact link pending).
+- CI: smoke/route workflow green on PR #16 (run 52239517243); screenshots workflow green (run 52239996439; artifacts `shots/phone.png`, `shots/desktop.png`).
+- Live full loop: `LIVE_ROUTE_SMOKE_OK` — 14 stops → 0/$70 overlay → reset 14/$0/hidden, no console/page errors.
 - Device: not device-tested yet (Pages only).
 
 ## Known bugs
@@ -31,10 +31,10 @@ _Updated: 2026-12-28 by Hermes_
 
 ## Next step
 
-- Merge PR #16, run screenshots workflow on main, verify phone/desktop artifacts; run the live full loop; open the single Ready for playtest issue if the gate holds; then Grok Bot visual polish or next core-loop slice.
+- Ready for playtest issue opened; next slice Grok Bot visual polish or next core-loop/test follow-up (close the issue first if gameplay changes).
 
 ## Ready gate
 
 - [x] live URL loads (https://happydestiny79.github.io/badaxe-ride/; HTTP 200)
-- [x] tests pass in CI (smoke/route green on PR #15; PR #16 CI green before merge)
-- [ ] full loop playable start to finish on live (local route test passes; live check pending)
+- [x] tests pass in CI (smoke/route green on PR #16; screenshots green run 52239996439)
+- [x] full loop playable start to finish on live (LIVE_ROUTE_SMOKE_OK; 14 → 0/$70 → reset 14/$0/hidden)
