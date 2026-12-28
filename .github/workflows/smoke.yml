@@ -26,6 +26,8 @@ jobs:
           sleep 2
       - name: Smoke test
         run: python tools/smoke_test.py
+      - name: Route-complete/reset test
+        run: python tools/smoke_route_test.py
       - name: Stop server
         if: always()
         run: kill $(cat /tmp/http.pid) || true

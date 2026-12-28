@@ -22,6 +22,7 @@ Thread: `1586182425984376974`
   `heightAt`/`inspectNearest`/`quality`; inspect prefers a small house.
 - Slice 5: route-complete overlay + `inspectNearest` frames the nearest unfinished delivery's house.
 - PR #13 merged: headless smoke (`tools/smoke_test.py`) + GitHub Actions workflow; CI green; local SMOKE_OK (14/$0 → first stop 13/$5; 870/1797/14; no console/page errors).
+- PR #15: route-complete/reset CI coverage (`tools/smoke_route_test.py` + workflow step); local ROUTE_SMOKE_OK (14 deliveries → 0/$70 overlay → reset 14/$0/hidden); CI run pending.
 - PRs #10/#11 merged: public-repo cleanup and a live-scene visual pass.
   - Removed ~20 MB of dead weight from the public repo: `refs/` (11 MB incl. the copyrighted 1959
     *Bad Axian* scans), `shots/` (6.7 MB QA PNGs), `baxe_raw.json`, `tile-westbutler-backup.json`,
@@ -43,7 +44,8 @@ Thread: `1586182425984376974`
 - None explicitly locked by the owner. Treat the M-142 route data and the 14-stop set as stable pending approval.
 
 ## In review
-- None — PRs #1–#13 merged; no open PRs. This PR syncs STATUS.md to the merged state.
+- PR #15 — test: route-complete/reset CI coverage (this PR), stacked on PR #14.
+- PR #14 — chore: sync STATUS.md after PR #13 merge (in review; included in PR #15).
 
 ## Known issues
 - Prior paper-route/realism work was committed directly to `main` before this branch rule; earlier work
@@ -56,7 +58,7 @@ Thread: `1586182425984376974`
 - Headless SwiftShader is slow: 1280×800 at dpr 2 wedges `Page.captureScreenshot`; verification shots
   use dpr 1 or the in-page `window.__game.shot()`.
 - Mobile caps are code-verified (1.5/1024 vs 2/2048), not device-measured.
-- GitHub Actions CI green (PR #13). Visual polish/mobile/live QA are Grok Bot lane per STATUS handoff; Hermes pauses visual edits. Content repo status report is current/pushed.
+- GitHub Actions CI green (PR #13). PR #15 route/reset CI run pending; local route test passes. Visual polish/mobile/live QA are Grok Bot lane per STATUS handoff; Hermes pauses visual edits. Content repo status report is current/pushed.
 
 ## Handoff
 - One owner at a time. This repo currently sits in the Hermes (0-to-1) lane: gameplay, core loop, tests.
@@ -64,4 +66,4 @@ Thread: `1586182425984376974`
   Hermes pauses edits here until it is handed back.
 
 - Single next step
-- Approve/merge PR #15 (route-complete/reset CI coverage); next slice per handoff: Grok Bot visual/mobile/live QA, or Hermes core-loop/test follow-ups — not started pending approval.
+- Approve/merge PR #15 (route/reset CI coverage); next slice per handoff: Grok Bot visual/mobile/live QA, or Hermes core-loop/test follow-ups — not started pending approval.
