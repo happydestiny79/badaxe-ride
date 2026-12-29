@@ -78,25 +78,38 @@
   #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
     border-radius:50%;background:#ffffffaa;box-shadow:0 0 6px #000a}
   @media (max-width:760px){
-    #routeTop{width:136px;flex:none}
-    #cashBox{width:88px;min-width:0;padding:7px 9px}
-    #cash{font-size:20px}
-    #timeBox{min-width:84px;padding:6px 8px;transform:translateX(calc(-50% + 14px))}
-    #time{font-size:18px}
-    #date{font-size:10px}
-    #streetBar{top:82px;width:calc(100% - 28px);max-width:none}
-    #streetName{font-size:13px}
-    #streetSub{display:none}
-    #routeBox{top:132px;left:14px;bottom:auto;width:220px;min-width:0;padding:8px 10px}
-    #routeBox #papers{font-size:17px}
-    #routeBox #objective{font-size:11px}
-    #mapBox{top:132px;right:14px;bottom:auto;padding:5px}
-    #map{width:120px;height:120px}
-    #mapCaption{display:none}
-    #help{display:none}
-    #msg{top:auto;bottom:206px;max-width:88vw;font-size:15px;padding:7px 12px}
-    #shotBtn{right:14px}
-    #touch{display:block}
+  #top{
+    left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+    top:max(8px,env(safe-area-inset-top));gap:6px;align-items:stretch}
+  #routeTop{display:none}
+  #streetBar{display:none}
+  #cashBox{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));
+    min-width:0;width:auto;padding:5px 10px}
+  #cash{font-size:17px}
+  #cashLabel{font-size:9px}
+  #timeBox{position:absolute;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    min-width:0;padding:5px 10px}
+  #time{font-size:16px}
+  #date{display:none}
+  #routeBox{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));bottom:auto;
+    min-width:0;width:auto;padding:5px 10px;max-width:38vw}
+  #routeBox .label,#objective{display:none}
+  #routeBox #papers{font-size:14px;font-weight:800}
+  #mapBox{top:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(156px + env(safe-area-inset-bottom));
+    padding:4px}
+  #map{width:92px;height:92px;border-radius:8px}
+  #mapCaption{display:none}
+  #help{display:none}
+  #msg{top:auto;bottom:calc(212px + env(safe-area-inset-bottom));max-width:82vw;font-size:13px;padding:6px 10px}
+  #prompt{bottom:calc(218px + env(safe-area-inset-bottom));font-size:13px;padding:6px 12px}
+  #shotBtn{width:34px;height:34px;font-size:15px;right:max(10px,env(safe-area-inset-right));
+    top:auto;bottom:calc(118px + env(safe-area-inset-bottom));transform:none}
+  #stick{width:118px;height:118px;left:max(12px,env(safe-area-inset-left));
+    bottom:max(12px,env(safe-area-inset-bottom))}
+  #knob{width:48px;height:48px}
+  #touchBtns{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));gap:8px}
+  .tbtn{min-width:90px;min-height:48px;padding:8px 12px;font-size:14px}
+  #touch{display:block}
   }
   @media (pointer: coarse){ #touch{display:block} }
   #complete{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,10,16,.62);pointer-events:auto}
@@ -165,6 +178,6 @@
   <p>Loading real OSM footprints, the M-142 route and the morning light…</p>
   <div id="loadBar"><div id="loadFill"></div></div>
 </div>
-<script type="module" src="./js/main.js?v=11"></script>
+<script type="module" src="./js/main.js?v=12"></script>
 </body>
 </html>
