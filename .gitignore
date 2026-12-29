@@ -6,3 +6,6 @@ baxe_store.json
 # Research reference material and QA screenshots stay out of the public repo
 refs/
 shots/
+node_modules/
+package.json
+package-lock.json
