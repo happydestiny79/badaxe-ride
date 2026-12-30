@@ -292,11 +292,14 @@ function updateHUD(prompt) {
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   $('time').textContent = `${h12}:${String(mm).padStart(2, '0')} ${ampm}`;
   $('papersLeft').textContent = player.papers;
-  $('objective').textContent = player.papers > 0
+  const obj = player.papers > 0
     ? (prompt
         ? (touchMode ? 'Deliver to the marked houses on M-142. Tap Deliver.' : 'Deliver to the marked houses on M-142. Deliver with E.')
         : (touchMode ? 'Sand Beach Road (M-142) · 14 papers. Tap Deliver at each house.' : 'Sand Beach Road (M-142) · 14 papers. Deliver with E.'))
     : (touchMode ? 'Route complete — $70 earned. Tap Reset for another route.' : 'Route complete — $70 earned. Press R for another route.');
+  $('objective').textContent = obj;
+  const tipText = $('mobileTipText');
+  if (tipText && touchMode && player.papers > 0) tipText.textContent = obj;
   $('prompt').classList.toggle('show', prompt);
   if (prompt) $('prompt').textContent = touchMode ? 'Deliver — tap Deliver' : 'E — deliver newspaper';
   completeEl.hidden = player.papers > 0;
@@ -507,6 +510,14 @@ window.__game = {
     camera.position.set(px, py, pz);
     camera.lookAt(tx, ty, tz);
   },
+  /** Mid-route house facade; used by tools/capture_polish.mjs for matching screenshots. */
+  frameShot(deliveryIndex = 6, px = -13.5, py = 6.2, pz = 17, tx = 1.5, ty = 2.8, tz = 0) {
+    const dels = deliveryBoxes;
+    const b = dels[Math.min(deliveryIndex, dels.length - 1)];
+    const y = world.heightAt(b.def.x, b.def.z);
+    this.orbit(b.def.x + px, y + py, b.def.z + pz, b.def.x + tx, y + ty, b.def.z + tz);
+    frame(1 / 60);
+  },
   follow() { mode = 'follow'; },
   setMinutes(m) { minutes = clamp(m, 0, 20 * 60); },
   deliveries() {
@@ -621,4 +632,18 @@ setTimeout(() => $('load').classList.add('done'), 250);
 setTimeout(() => { const l = $('load'); if (l) l.style.display = 'none'; }, 1500);
 // No boot toast: the route box already names the street, the paper count and the deliver
 // key, so a message here just repeats the HUD and covers the middle of the scene.
+const mobileTip = $('mobileTip');
+const mobileTipDismiss = $('mobileTipDismiss');
+if (touchMode && mobileTip && !localStorage.getItem('baxeTipDismiss')) {
+  mobileTip.hidden = false;
+  mobileTip.classList.add('show');
+}
+mobileTipDismiss?.addEventListener('click', () => {
+  localStorage.setItem('baxeTipDismiss', '1');
+  if (mobileTip) {
+    mobileTip.classList.remove('show');
+    mobileTip.hidden = true;
+  }
+});
+
 window.__game.ready = true;

@@ -356,13 +356,14 @@ export async function createWorld(T, renderer) {
         const hw = winW / 2;
         const x0 = px - ux * hw, z0 = pz - uz * hw;
         const x1 = px + ux * hw, z1 = pz + uz * hw;
-        const y0w = sill, y1w = sill + winH;
+        const y0w = baseY + sill, y1w = baseY + sill + winH;
+        const wOut = 0.09;
         const arr = brnd() < 0.22 ? winLit : winGeo;
         quad(arr, [],
-          [x0 - e.nx * 0.02, y0w, z0 - e.nz * 0.02],
-          [x1 - e.nx * 0.02, y0w, z1 - e.nz * 0.02],
-          [x1 - e.nx * 0.02, y1w, z1 - e.nz * 0.02],
-          [x0 - e.nx * 0.02, y1w, z0 - e.nz * 0.02],
+          [x0 - e.nx * wOut, y0w, z0 - e.nz * wOut],
+          [x1 - e.nx * wOut, y0w, z1 - e.nz * wOut],
+          [x1 - e.nx * wOut, y1w, z1 - e.nz * wOut],
+          [x0 - e.nx * wOut, y1w, z0 - e.nz * wOut],
           0, 0, 1, 0, 1, 1, 0, 1);
         // sill + header trim
         if (isHouse) {
@@ -458,46 +459,43 @@ export async function createWorld(T, renderer) {
         [maxX + ex, py, maxZ + ex], [maxX + ex, py, minZ - ex],
         0, 0, 1, 0, 1, 1, 0, 1);
     } else {
-      const ridgeY = topY + Math.min(3.4, 0.42 * Math.min(bw, bd));
+      const ridgeY = topY + Math.min(3.4, 0.42 * Math.min(bw, bd)) + 0.06;
+      const eave = topY + 0.05;
       const cx0 = minX - ex, cx1 = maxX + ex, cz0 = minZ - ex, cz1 = maxZ + ex;
       const alongX = bw >= bd;
-      const arr = rnd() < 0.5 ? roofClayA : roofGreyA;
+      const arr = brnd() < 0.55 ? roofClayA : roofGreyA;
+      const gableCap = (ax, az0, az1, azMid) => {
+        tri(arr, [ax, eave, az0], [ax, ridgeY, azMid], [ax, eave, az1]);
+        tri(arr, [ax, eave, az1], [ax, ridgeY, azMid], [ax, eave, az0]);
+      };
       if (alongX) {
         const zr = (minZ + maxZ) / 2;
         quad(arr, [],
-          [cx0, topY, cz0], [cx1, topY, cz0], [cx1, ridgeY, zr], [cx0, ridgeY, zr],
+          [cx0, eave, cz0], [cx1, eave, cz0], [cx1, ridgeY, zr], [cx0, ridgeY, zr],
           0, 0, bw / 2, 0, bw / 2, 1.2, 0, 1.2);
         quad(arr, [],
-          [cx1, topY, cz1], [cx0, topY, cz1], [cx0, ridgeY, zr], [cx1, ridgeY, zr],
+          [cx1, eave, cz1], [cx0, eave, cz1], [cx0, ridgeY, zr], [cx1, ridgeY, zr],
           0, 0, bw / 2, 0, bw / 2, 1.2, 0, 1.2);
-        // gable ends
-        const gz0 = cz0, gz1 = cz1;
-        tri(arr, [cx0, topY, gz0], [cx0, ridgeY, zr], [cx0, topY, gz1]);
-        tri(arr, [cx1, topY, gz1], [cx1, ridgeY, zr], [cx1, topY, gz0]);
+        gableCap(cx0, cz0, cz1, zr);
+        gableCap(cx1, cz1, cz0, zr);
+        quad(arr, [],
+          [cx0, ridgeY - 0.04, zr - 0.22], [cx1, ridgeY - 0.04, zr - 0.22],
+          [cx1, ridgeY + 0.22, zr + 0.22], [cx0, ridgeY + 0.22, zr + 0.22],
+          0, 0, bw / 2, 0, bw / 2, 0.3, 0, 0.3);
       } else {
         const xr = (minX + maxX) / 2;
         quad(arr, [],
-          [maxX, topY, cz0], [maxX, topY, cz1], [xr, ridgeY, cz1], [xr, ridgeY, cz0],
+          [cx1, eave, cz0], [cx1, eave, cz1], [xr, ridgeY, cz1], [xr, ridgeY, cz0],
           0, 0, bd / 2, 0, bd / 2, 1.2, 0, 1.2);
         quad(arr, [],
-          [minX, topY, cz0], [xr, ridgeY, cz0], [xr, ridgeY, cz1], [minX, topY, cz1],
+          [cx0, eave, cz0], [xr, ridgeY, cz0], [xr, ridgeY, cz1], [cx0, eave, cz1],
           0, 0, bd / 2, 0, bd / 2, 1.2, 0, 1.2);
-        tri(arr, [minX, topY, cz0], [xr, ridgeY, cz0], [minX, topY, cz1]);
-        tri(arr, [maxX, topY, cz1], [xr, ridgeY, cz1], [maxX, topY, cz0]);
-      }
-      // ridge cap
-      if (alongX) {
-        const zr = (minZ + maxZ) / 2;
-        quad(chimGeo, [],
-          [minX - ex, ridgeY - 0.05, zr - 0.18], [maxX + ex, ridgeY - 0.05, zr - 0.18],
-          [maxX + ex, ridgeY + 0.18, zr + 0.18], [minX - ex, ridgeY + 0.18, zr + 0.18],
-          0, 0, 1, 0, 1, 1, 0, 1);
-      } else {
-        const xr = (minX + maxX) / 2;
-        quad(chimGeo, [],
-          [xr - 0.18, ridgeY - 0.05, minZ - ex], [xr + 0.18, ridgeY - 0.05, minZ - ex],
-          [xr + 0.18, ridgeY + 0.18, maxZ + ex], [xr - 0.18, ridgeY + 0.18, maxZ + ex],
-          0, 0, 1, 0, 1, 1, 0, 1);
+        gableCap(cx0, cz0, cz1, xr);
+        gableCap(cx1, cz1, cz0, xr);
+        quad(arr, [],
+          [xr - 0.22, ridgeY - 0.04, cz0], [xr + 0.22, ridgeY - 0.04, cz0],
+          [xr + 0.22, ridgeY + 0.22, cz1], [xr - 0.22, ridgeY + 0.22, cz1],
+          0, 0, 0.3, 0, 0.3, bd / 2, 0, bd / 2);
       }
       // chimney
       if (b.h > 5.5 && rnd() < 0.55) {
@@ -581,8 +579,12 @@ export async function createWorld(T, renderer) {
   const wallBrickMat = new THREE.MeshStandardMaterial({
     map: brickDiff, normalMap: brickNor, vertexColors: true, roughness: 0.92, envMapIntensity: 0.25,
   });
-  const roofClayMat = new THREE.MeshStandardMaterial({ map: roofClay, roughness: 0.92, envMapIntensity: 0.25 });
-  const roofGreyMat = new THREE.MeshStandardMaterial({ map: roofGrey, roughness: 0.95, envMapIntensity: 0.25 });
+  const roofClayMat = new THREE.MeshStandardMaterial({
+    map: roofClay, roughness: 0.92, envMapIntensity: 0.28, side: THREE.DoubleSide,
+  });
+  const roofGreyMat = new THREE.MeshStandardMaterial({
+    map: roofGrey, roughness: 0.95, envMapIntensity: 0.28, side: THREE.DoubleSide,
+  });
   const roofFlatMat = new THREE.MeshStandardMaterial({ color: 0x9a988f, roughness: 0.95 });
   const foundMat = new THREE.MeshStandardMaterial({ color: 0x5e5a52, roughness: 0.98 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f4, roughness: 0.82, envMapIntensity: 0.2 });
