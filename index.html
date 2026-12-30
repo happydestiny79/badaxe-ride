@@ -77,6 +77,14 @@
   #loadFill{height:100%;width:0;background:linear-gradient(90deg,#ffb45e,#ff6b57);transition:width .3s}
   #dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
     border-radius:50%;background:#ffffffaa;box-shadow:0 0 6px #000a}
+  #mobileTip{position:absolute;left:50%;top:52px;transform:translateX(-50%);display:none;
+    max-width:min(92vw,420px);padding:6px 12px 7px;font-size:11px;line-height:1.35;color:var(--dim);
+    pointer-events:auto;gap:8px;align-items:flex-start}
+  #mobileTip[hidden]{display:none!important}
+  #mobileTip.show{display:flex}
+  #mobileTipText{flex:1}
+  #mobileTipDismiss{border:0;background:transparent;color:var(--amber);font:inherit;font-size:11px;
+    font-weight:700;padding:0 2px;cursor:pointer;touch-action:manipulation}
   @media (max-width:760px){
   #top{
     left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
@@ -110,6 +118,7 @@
   #touchBtns{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));gap:8px}
   .tbtn{min-width:90px;min-height:48px;padding:8px 12px;font-size:14px}
   #touch{display:block}
+  #mobileTip.show{top:calc(44px + env(safe-area-inset-top))}
   }
   @media (pointer: coarse){ #touch{display:block} }
   #complete{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(6,10,16,.62);pointer-events:auto}
@@ -141,6 +150,10 @@
   <div id="timeBox" class="panel">
     <div id="time">7:00 AM</div>
     <div id="date">Friday, 25 Dec 2026</div>
+  </div>
+  <div id="mobileTip" class="panel" hidden>
+    <span id="mobileTipText">Sand Beach Road (M-142) · 14 papers. Tap Deliver at each marked house.</span>
+    <button id="mobileTipDismiss" type="button" aria-label="Dismiss tips">Got it</button>
   </div>
   <div id="routeBox" class="panel">
     <div class="label">Morning route</div>
@@ -178,6 +191,6 @@
   <p>Loading real OSM footprints, the M-142 route and the morning light…</p>
   <div id="loadBar"><div id="loadFill"></div></div>
 </div>
-<script type="module" src="./js/main.js?v=12"></script>
+<script type="module" src="./js/main.js?v=13"></script>
 </body>
 </html>
