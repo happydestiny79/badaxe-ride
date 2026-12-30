@@ -69,6 +69,22 @@ export async function createWorld(T, renderer) {
   const rnd = mulberry32(987654321);
 
   // ---------------------------------------------------------------- textures
+  const clapboardTex = makeCanvas(256, 256, (g, w, h) => {
+    g.fillStyle = '#ece6dc';
+    g.fillRect(0, 0, w, h);
+    for (let y = 8; y < h; y += 16) {
+      g.fillStyle = 'rgba(0,0,0,0.055)';
+      g.fillRect(0, y, w, 2);
+      g.fillStyle = 'rgba(255,255,255,0.1)';
+      g.fillRect(0, y - 5, w, 1);
+    }
+    for (let i = 0; i < 600; i++) {
+      const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
+      g.fillStyle = `rgba(0,0,0,${0.012 + rnd() * 0.02})`;
+      g.fillRect(x, y, 1, 1);
+    }
+  });
+
   const [groundTex, asphaltDiff, asphaltNor, asphaltRough,
     brickDiff, brickNor, woodDiff, roofClay, roofGrey] = await Promise.all([
     loadTex(loader, './textures/aerial_grass_rock_diffuse_1k.jpg', true, [160, 120], 4),
@@ -106,14 +122,19 @@ export async function createWorld(T, renderer) {
 
   // ---------------------------------------------------------------- buffers
   const roadP = [], roadUV = [], dashP = [], dashUV = [], curbP = [], curbUV = [];
-  const wallWood = [], wallBrick = [], roofClayA = [], roofGreyA = [], roofFlatA = [],
-    winGeo = [], winLit = [], doorGeo = [], foundGeo = [], chimGeo = [], churchGeo = [],
+  const wallWood = [], wallWoodC = [], wallBrick = [], wallBrickC = [], roofClayA = [], roofGreyA = [], roofFlatA = [],
+    winGeo = [], winLit = [], doorGeo = [], foundGeo = [], trimGeo = [], shutterGeo = [], porchGeo = [],
+    chimGeo = [], churchGeo = [],
     boxGeo = [], potholeGeo = [], puddleGeo = [], treeTrunk = [], treeLeaf = [];
 
   const tri = (arr, a, b, c) => { arr.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
   const quad = (arr, uv, a, b, c, d, u0, v0, u1, v1, u2, v2, u3, v3) => {
     tri(arr, a, b, c); tri(arr, a, c, d);
     uv.push(u0, v0, u1, v1, u2, v2, u0, v0, u2, v2, u3, v3);
+  };
+  const quadColors = (col, hex) => {
+    const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
+    for (let i = 0; i < 6; i++) col.push(r, g, b);
   };
   const push = (arr, x, y, z) => arr.push(x, y, z);
 
@@ -235,9 +256,13 @@ export async function createWorld(T, renderer) {
     return a / 2;
   };
 
-  const houseTints = [0xffffff, 0xf1e3cc, 0xe8d6bd, 0xdfd2c2];
-  const brickTints = [0xffffff, 0xe8d6cc, 0xd9c4b8];
-  const roofTints = [0xffffff, 0xe8e0d6, 0xd8d0c4];
+  const houseTints = [0xf8f4ec, 0xf0e8dc, 0xe4ecf4, 0xf2e8d4, 0xe8dfd0, 0xfffaf4, 0xdce8dc, 0xf5ebe0];
+  const brickTints = [0xf2ebe4, 0xe8ddd4, 0xddd0c4, 0xc9b8a8];
+  const roofTints = [0xffffff, 0xe8e0d6, 0xd8d0c4, 0xc8c4bc];
+  const clapboardMap = new THREE.CanvasTexture(clapboardTex);
+  clapboardMap.wrapS = clapboardMap.wrapT = THREE.RepeatWrapping;
+  clapboardMap.colorSpace = THREE.SRGBColorSpace;
+  clapboardMap.anisotropy = 8;
 
   let bi = 0;
   for (const b of T.buildings) {
@@ -253,17 +278,24 @@ export async function createWorld(T, renderer) {
     if (bw < 0.8 || bd < 0.8) continue;
     const baseY = b.gy - 0.45;
     const topY = b.gy + b.h;
+    const brnd = mulberry32(((b.cx * 374761) ^ (b.cz * 668265)) | 0);
     const isHouse = ['yes', 'detached', 'house', 'terrace', 'semi'].includes(b.type);
     const isCommercial = ['retail', 'commercial', 'service', 'warehouse', 'industrial'].includes(b.type);
     const isSchool = b.type === 'school' || b.type === 'kindergarten';
     const isChurch = b.type === 'church';
-    const useBrick = isCommercial || isSchool || isChurch || (!isHouse && rnd() < 0.35);
+    const houseBrickAccent = isHouse && brnd() < 0.12;
+    const useBrick = isCommercial || isSchool || isChurch || houseBrickAccent || (!isHouse && brnd() < 0.35);
     const wallArr = useBrick ? wallBrick : wallWood;
-    const tint = useBrick ? brickTints[Math.floor(rnd() * brickTints.length)] : houseTints[Math.floor(rnd() * houseTints.length)];
-    const roofArr = b.roof === 'flat' ? roofFlatA : (rnd() < 0.5 ? roofClayA : roofGreyA);
-    const roofTint = roofTints[Math.floor(rnd() * roofTints.length)];
+    const wallCol = useBrick ? wallBrickC : wallWoodC;
+    const tint = useBrick ? brickTints[Math.floor(brnd() * brickTints.length)] : houseTints[Math.floor(brnd() * houseTints.length)];
+    const roofArr = b.roof === 'flat' ? roofFlatA : (brnd() < 0.55 ? roofClayA : roofGreyA);
 
-    // foundations: a dark skirt around the footprint
+    // foundations: a dark skirt around the footprint + soft ground contact pad
+    const padY = baseY - 0.08;
+    quad(foundGeo, [],
+      [minX - 0.35, padY, minZ - 0.35], [maxX + 0.35, padY, minZ - 0.35],
+      [maxX + 0.35, padY, maxZ + 0.35], [minX - 0.35, padY, maxZ + 0.35],
+      0, 0, bw / 2, 0, bw / 2, bd / 2, 0, bd / 2);
     for (let i = 0; i < ring.length; i++) {
       const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length];
       const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz) || 1;
@@ -294,35 +326,73 @@ export async function createWorld(T, renderer) {
       quad(wallArr, [],
         [e.ax, y0, e.az], [e.bx, y0, e.bz], [e.bx, y1, e.bz], [e.ax, y1, e.az],
         0, 0, e.len / 2, 0, e.len / 2, b.h / 2, 0, b.h / 2);
+      quadColors(wallCol, tint);
+
+      // white trim: water table + frieze under the eaves (Michigan farmhouse cue)
+      if (isHouse && e.len > 1.2) {
+        const tb = 0.22, te = 0.18;
+        quad(trimGeo, [],
+          [e.ax, y0, e.az], [e.bx, y0, e.bz], [e.bx, y0 + tb, e.bz], [e.ax, y0 + tb, e.az],
+          0, 0, e.len / 2, 0, e.len / 2, 1, 0, 1);
+        quad(trimGeo, [],
+          [e.ax, y1 - te, e.az], [e.bx, y1 - te, e.bz], [e.bx, y1, e.bz], [e.ax, y1, e.az],
+          0, 0, e.len / 2, 0, e.len / 2, 1, 0, 1);
+      }
 
       // windows
-      const winW = 1.45, winH = 1.35, sill = 1.15;
+      const winW = isHouse ? 1.55 : 1.45, winH = isHouse ? 1.42 : 1.35, sill = 1.12;
       const maxWins = Math.floor((e.len - 1.5) / 3.6);
       for (let k = 0; k < maxWins; k++) {
-        const h1 = rnd();
-        if (h1 < 0.12) continue;
-        const along = 1.2 + (k + 0.35 + (rnd() - 0.5) * 0.5) * Math.min(3.6, (e.len - 1.5) / Math.max(1, maxWins));
+        const h1 = brnd();
+        if (h1 < 0.1) continue;
+        const along = 1.2 + (k + 0.35 + (brnd() - 0.5) * 0.5) * Math.min(3.6, (e.len - 1.5) / Math.max(1, maxWins));
         if (along > e.len - 1.2) continue;
         const wx = e.ax + (e.bx - e.ax) * (along / e.len);
         const wz = e.az + (e.bz - e.az) * (along / e.len);
-        const px = wx + e.nx * 0.045, pz = wz + e.nz * 0.045;
-        const rx = e.nx * 0 - (-e.nz) / 1; // tangent = (dz,-dx)?? use perpendicular in-plane
-        // tangent along the wall (outward perpendicular)
+        const px = wx + e.nx * 0.055, pz = wz + e.nz * 0.055;
         const tx = e.bx - e.ax, tz = e.bz - e.az;
         const tl = Math.hypot(tx, tz) || 1;
         const ux = tx / tl, uz = tz / tl;
-        const hw = winW / 2, hh = winH / 2;
-        const cx = px + ux * 0, cz = pz + uz * 0;
-        const x0 = cx - ux * hw, z0 = cz - uz * hw;
-        const x1 = cx + ux * hw, z1 = cz + uz * hw;
-        const y0w = sill, y1w = sill + winH;
-        const arr = rnd() < 0.18 ? winLit : winGeo;
+        const hw = winW / 2;
+        const x0 = px - ux * hw, z0 = pz - uz * hw;
+        const x1 = px + ux * hw, z1 = pz + uz * hw;
+        const y0w = baseY + sill, y1w = baseY + sill + winH;
+        const wOut = 0.09;
+        const arr = brnd() < 0.22 ? winLit : winGeo;
         quad(arr, [],
-          [x0 - e.nx * 0.02, y0w, z0 - e.nz * 0.02],
-          [x1 - e.nx * 0.02, y0w, z1 - e.nz * 0.02],
-          [x1 - e.nx * 0.02, y1w, z1 - e.nz * 0.02],
-          [x0 - e.nx * 0.02, y1w, z0 - e.nz * 0.02],
+          [x0 - e.nx * wOut, y0w, z0 - e.nz * wOut],
+          [x1 - e.nx * wOut, y0w, z1 - e.nz * wOut],
+          [x1 - e.nx * wOut, y1w, z1 - e.nz * wOut],
+          [x0 - e.nx * wOut, y1w, z0 - e.nz * wOut],
           0, 0, 1, 0, 1, 1, 0, 1);
+        // sill + header trim
+        if (isHouse) {
+          const sw = winW + 0.35, sh = 0.11;
+          quad(trimGeo, [],
+            [x0 - ux * 0.18 - e.nx * 0.04, y0w - 0.04, z0 - uz * 0.18 - e.nz * 0.04],
+            [x1 + ux * 0.18 - e.nx * 0.04, y0w - 0.04, z1 + uz * 0.18 - e.nz * 0.04],
+            [x1 + ux * 0.18 - e.nx * 0.04, y0w - 0.04 + sh, z1 + uz * 0.18 - e.nz * 0.04],
+            [x0 - ux * 0.18 - e.nx * 0.04, y0w - 0.04 + sh, z0 - uz * 0.18 - e.nz * 0.04],
+            0, 0, 1, 0, 1, 1, 0, 1);
+          quad(trimGeo, [],
+            [x0 - ux * 0.18 - e.nx * 0.04, y1w + 0.02, z0 - uz * 0.18 - e.nz * 0.04],
+            [x1 + ux * 0.18 - e.nx * 0.04, y1w + 0.02, z1 + uz * 0.18 - e.nz * 0.04],
+            [x1 + ux * 0.18 - e.nx * 0.04, y1w + 0.02 + sh, z1 + uz * 0.18 - e.nz * 0.04],
+            [x0 - ux * 0.18 - e.nx * 0.04, y1w + 0.02 + sh, z0 - uz * 0.18 - e.nz * 0.04],
+            0, 0, 1, 0, 1, 1, 0, 1);
+          if (brnd() < 0.62) {
+            const shw = 0.42, shh = winH * 0.92;
+            const side = brnd() < 0.5 ? -1 : 1;
+            const ox = px + ux * side * (hw + shw * 0.45);
+            const oz = pz + uz * side * (hw + shw * 0.45);
+            quad(shutterGeo, [],
+              [ox - ux * shw / 2, y0w, oz - uz * shw / 2],
+              [ox + ux * shw / 2, y0w, oz + uz * shw / 2],
+              [ox + ux * shw / 2, y0w + shh, oz + uz * shw / 2],
+              [ox - ux * shw / 2, y0w + shh, oz - uz * shw / 2],
+              0, 0, 1, 0, 1, 1, 0, 1);
+          }
+        }
       }
 
       // door on the street-facing edge
@@ -348,6 +418,17 @@ export async function createWorld(T, renderer) {
           [px + tx * (dw / 2 + 0.5) - e.nx * 0.4, sy + 0.14, pz + tz * (dw / 2 + 0.5) - e.nz * 0.4],
           [px - tx * (dw / 2 + 0.5) - e.nx * 0.4, sy + 0.14, pz - tz * (dw / 2 + 0.5) - e.nz * 0.4],
           0, 0, 1, 0, 1, 1, 0, 1);
+        // shallow front porch roof (Huron County ranch / Cape)
+        if (isHouse && brnd() < 0.78) {
+          const pw = dw + 1.6, pd = 1.15, py = baseY + dh + 0.05;
+          const fx = px + e.nx * pd * 0.55, fz = pz + e.nz * pd * 0.55;
+          quad(porchGeo, [],
+            [fx - tx * pw / 2, py, fz - tz * pw / 2],
+            [fx + tx * pw / 2, py, fz + tz * pw / 2],
+            [fx + tx * pw / 2, py + 0.12, fz + tz * pw / 2],
+            [fx - tx * pw / 2, py + 0.12, fz - tz * pw / 2],
+            0, 0, 1, 0, 1, 1, 0, 1);
+        }
       }
     }
 
@@ -378,46 +459,43 @@ export async function createWorld(T, renderer) {
         [maxX + ex, py, maxZ + ex], [maxX + ex, py, minZ - ex],
         0, 0, 1, 0, 1, 1, 0, 1);
     } else {
-      const ridgeY = topY + Math.min(3.4, 0.42 * Math.min(bw, bd));
+      const ridgeY = topY + Math.min(3.4, 0.42 * Math.min(bw, bd)) + 0.06;
+      const eave = topY + 0.05;
       const cx0 = minX - ex, cx1 = maxX + ex, cz0 = minZ - ex, cz1 = maxZ + ex;
       const alongX = bw >= bd;
-      const arr = rnd() < 0.5 ? roofClayA : roofGreyA;
+      const arr = brnd() < 0.55 ? roofClayA : roofGreyA;
+      const gableCap = (ax, az0, az1, azMid) => {
+        tri(arr, [ax, eave, az0], [ax, ridgeY, azMid], [ax, eave, az1]);
+        tri(arr, [ax, eave, az1], [ax, ridgeY, azMid], [ax, eave, az0]);
+      };
       if (alongX) {
         const zr = (minZ + maxZ) / 2;
         quad(arr, [],
-          [cx0, topY, cz0], [cx1, topY, cz0], [cx1, ridgeY, zr], [cx0, ridgeY, zr],
+          [cx0, eave, cz0], [cx1, eave, cz0], [cx1, ridgeY, zr], [cx0, ridgeY, zr],
           0, 0, bw / 2, 0, bw / 2, 1.2, 0, 1.2);
         quad(arr, [],
-          [cx1, topY, cz1], [cx0, topY, cz1], [cx0, ridgeY, zr], [cx1, ridgeY, zr],
+          [cx1, eave, cz1], [cx0, eave, cz1], [cx0, ridgeY, zr], [cx1, ridgeY, zr],
           0, 0, bw / 2, 0, bw / 2, 1.2, 0, 1.2);
-        // gable ends
-        const gz0 = cz0, gz1 = cz1;
-        tri(arr, [cx0, topY, gz0], [cx0, ridgeY, zr], [cx0, topY, gz1]);
-        tri(arr, [cx1, topY, gz1], [cx1, ridgeY, zr], [cx1, topY, gz0]);
+        gableCap(cx0, cz0, cz1, zr);
+        gableCap(cx1, cz1, cz0, zr);
+        quad(arr, [],
+          [cx0, ridgeY - 0.04, zr - 0.22], [cx1, ridgeY - 0.04, zr - 0.22],
+          [cx1, ridgeY + 0.22, zr + 0.22], [cx0, ridgeY + 0.22, zr + 0.22],
+          0, 0, bw / 2, 0, bw / 2, 0.3, 0, 0.3);
       } else {
         const xr = (minX + maxX) / 2;
         quad(arr, [],
-          [maxX, topY, cz0], [maxX, topY, cz1], [xr, ridgeY, cz1], [xr, ridgeY, cz0],
+          [cx1, eave, cz0], [cx1, eave, cz1], [xr, ridgeY, cz1], [xr, ridgeY, cz0],
           0, 0, bd / 2, 0, bd / 2, 1.2, 0, 1.2);
         quad(arr, [],
-          [minX, topY, cz0], [xr, ridgeY, cz0], [xr, ridgeY, cz1], [minX, topY, cz1],
+          [cx0, eave, cz0], [xr, ridgeY, cz0], [xr, ridgeY, cz1], [cx0, eave, cz1],
           0, 0, bd / 2, 0, bd / 2, 1.2, 0, 1.2);
-        tri(arr, [minX, topY, cz0], [xr, ridgeY, cz0], [minX, topY, cz1]);
-        tri(arr, [maxX, topY, cz1], [xr, ridgeY, cz1], [maxX, topY, cz0]);
-      }
-      // ridge cap
-      if (alongX) {
-        const zr = (minZ + maxZ) / 2;
-        quad(chimGeo, [],
-          [minX - ex, ridgeY - 0.05, zr - 0.18], [maxX + ex, ridgeY - 0.05, zr - 0.18],
-          [maxX + ex, ridgeY + 0.18, zr + 0.18], [minX - ex, ridgeY + 0.18, zr + 0.18],
-          0, 0, 1, 0, 1, 1, 0, 1);
-      } else {
-        const xr = (minX + maxX) / 2;
-        quad(chimGeo, [],
-          [xr - 0.18, ridgeY - 0.05, minZ - ex], [xr + 0.18, ridgeY - 0.05, minZ - ex],
-          [xr + 0.18, ridgeY + 0.18, maxZ + ex], [xr - 0.18, ridgeY + 0.18, maxZ + ex],
-          0, 0, 1, 0, 1, 1, 0, 1);
+        gableCap(cx0, cz0, cz1, xr);
+        gableCap(cx1, cz1, cz0, xr);
+        quad(arr, [],
+          [xr - 0.22, ridgeY - 0.04, cz0], [xr + 0.22, ridgeY - 0.04, cz0],
+          [xr + 0.22, ridgeY + 0.22, cz1], [xr - 0.22, ridgeY + 0.22, cz1],
+          0, 0, 0.3, 0, 0.3, bd / 2, 0, bd / 2);
       }
       // chimney
       if (b.h > 5.5 && rnd() < 0.55) {
@@ -461,10 +539,13 @@ export async function createWorld(T, renderer) {
     }
   }
 
-  function makeMesh(arr, uv, mat) {
+  function makeMesh(arr, uv, mat, col = null) {
     if (!arr.length) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    if (col && col.length === arr.length && col.length > 0) {
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    }
     if (uv && uv.length) {
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     } else {
@@ -492,26 +573,42 @@ export async function createWorld(T, renderer) {
     return m;
   }
 
-  const wallWoodMat = new THREE.MeshStandardMaterial({ map: woodDiff, color: 0xffffff, roughness: 0.9, envMapIntensity: 0.25 });
-  // separate tinted wood materials would need more arrays; use one with vertex colours omitted
-  const wallBrickMat = new THREE.MeshStandardMaterial({ map: brickDiff, normalMap: brickNor, roughness: 0.92, envMapIntensity: 0.25 });
-  const roofClayMat = new THREE.MeshStandardMaterial({ map: roofClay, roughness: 0.92, envMapIntensity: 0.25 });
-  const roofGreyMat = new THREE.MeshStandardMaterial({ map: roofGrey, roughness: 0.95, envMapIntensity: 0.25 });
+  const wallWoodMat = new THREE.MeshStandardMaterial({
+    map: clapboardMap, vertexColors: true, roughness: 0.88, envMapIntensity: 0.28,
+  });
+  const wallBrickMat = new THREE.MeshStandardMaterial({
+    map: brickDiff, normalMap: brickNor, vertexColors: true, roughness: 0.92, envMapIntensity: 0.25,
+  });
+  const roofClayMat = new THREE.MeshStandardMaterial({
+    map: roofClay, roughness: 0.92, envMapIntensity: 0.28, side: THREE.DoubleSide,
+  });
+  const roofGreyMat = new THREE.MeshStandardMaterial({
+    map: roofGrey, roughness: 0.95, envMapIntensity: 0.28, side: THREE.DoubleSide,
+  });
   const roofFlatMat = new THREE.MeshStandardMaterial({ color: 0x9a988f, roughness: 0.95 });
-  const foundMat = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: 0.96 });
+  const foundMat = new THREE.MeshStandardMaterial({ color: 0x5e5a52, roughness: 0.98 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f4, roughness: 0.82, envMapIntensity: 0.2 });
+  const shutterMat = new THREE.MeshStandardMaterial({ color: 0x3d5c45, roughness: 0.9 });
+  const porchMat = new THREE.MeshStandardMaterial({ color: 0x6a5d52, roughness: 0.86 });
   const chimMat = new THREE.MeshStandardMaterial({ color: 0x6d5f55, roughness: 0.9 });
   const churchMat = new THREE.MeshStandardMaterial({ color: 0xa89a8c, roughness: 0.9 });
 
-  const mw = makeMesh(wallWood, null, wallWoodMat);
-  const mb = makeMesh(wallBrick, null, wallBrickMat);
+  const mw = makeMesh(wallWood, null, wallWoodMat, wallWoodC);
+  const mb = makeMesh(wallBrick, null, wallBrickMat, wallBrickC);
   const rc = makeMesh(roofClayA, null, roofClayMat);
   const rg = makeMesh(roofGreyA, null, roofGreyMat);
   const rf = makeMesh(roofFlatA, null, roofFlatMat);
   const cf = makeMesh(foundGeo, null, foundMat);
   const ch = makeMesh(chimGeo, null, chimMat);
   const us = makeMesh(churchGeo, null, churchMat);
+  const mt = makeMesh(trimGeo, null, trimMat);
+  const ms = makeMesh(shutterGeo, null, shutterMat);
+  const mp = makeMesh(porchGeo, null, porchMat);
   if (mw) group.add(mw);
   if (mb) group.add(mb);
+  if (mt) group.add(mt);
+  if (ms) group.add(ms);
+  if (mp) group.add(mp);
   if (rc) group.add(rc);
   if (rg) group.add(rg);
   if (rf) group.add(rf);
@@ -522,15 +619,16 @@ export async function createWorld(T, renderer) {
   // windows / doors (transparent cards, one per window)
   let winTex = makeCanvas(128, 128, (g, w, h) => {
     g.clearRect(0, 0, w, h);
-    g.fillStyle = '#2b3a44'; g.fillRect(6, 6, w - 12, h - 12);
-    g.fillStyle = '#1a242a'; g.fillRect(14, 14, w - 28, h - 28);
-    g.fillStyle = '#5b6f78';
-    g.fillRect(14, 14, w - 28, 7); g.fillRect(14, 14, 7, h - 28);
-    g.fillRect(w - 21, 14, 7, h - 28); g.fillRect(14, h - 21, w - 28, 7);
+    g.fillStyle = '#eef2f4'; g.fillRect(4, 4, w - 8, h - 8);
+    g.fillStyle = '#2b3a44'; g.fillRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#1a242a'; g.fillRect(16, 16, w - 32, h - 32);
+    g.fillStyle = '#e8ecef';
+    g.fillRect(8, 8, w - 16, 6); g.fillRect(8, 8, 6, h - 16);
+    g.fillRect(w - 14, 8, 6, h - 16); g.fillRect(8, h - 14, w - 16, 6);
     g.fillStyle = '#33464f';
     g.fillRect(63, 16, 3, h - 32); g.fillRect(16, 63, w - 32, 3);
-    g.fillStyle = 'rgba(160,190,200,0.35)';
-    g.fillRect(24, 24, 22, 22); g.fillRect(82, 70, 18, 18);
+    g.fillStyle = 'rgba(170,200,215,0.42)';
+    g.fillRect(22, 22, 28, 28); g.fillRect(78, 72, 22, 20);
   });
   const winTexLit = winTex; // lit windows reuse the glass card, warmed by emissive
   const winMat = new THREE.MeshStandardMaterial({ alphaTest: 0.05, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.1, envMapIntensity: 0.6 });
