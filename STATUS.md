@@ -1,13 +1,13 @@
 # Status — Bad Axe Paper Route
 
-_Updated: 2026-12-29 by Grok Bot (visual/phone polish pass)_
+_Updated: 2026-12-30 by Hermes_
 
 ## Live URL
 
 - Game: https://happydestiny79.github.io/badaxe-ride/
 - APK: none — Pages only
 - Source of truth: main, updated in the same PR.
-- Grok Bot holds the repo during this visual/phone polish PR; Hermes paused on overlapping art edits.
+- Baton: Hermes holds the repo and the visual/town/QA lane since 2026-12-30; Grok Bot is done.
 
 ## What's playable
 
@@ -31,4 +31,4 @@ _Updated: 2026-12-29 by Grok Bot (visual/phone polish pass)_
 
 ## Next step
 
-- Playtest this polish on a real phone at 390×844 (HUD clearance + house readability on Sand Beach Road), then note any regressions before the next core slice.
+- Hermes town pass, one PR per step: move the 14 delivery houses to a 6-12 m road-edge setback with driveways/porches, fill the corridor with sidewalks/mailboxes/fences/trees and a couple of landmark buildings, mark every delivery house, and keep the route smoke tests + rider-view CI screenshots green. Open a new `Ready for playtest` issue only after the PRs merge.
