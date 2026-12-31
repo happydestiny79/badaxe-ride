@@ -382,10 +382,14 @@ function tryDeliver() {
   b.group.visible = false;
   player.papers--;
   player.cash += 5;
+  updateHUD();
   showMsg(`+$${5}  ·  paper delivered`, 1200);
   if (player.papers === 0) {
     const all = deliveryBoxes.every((x) => x.done);
-    if (all) showMsg('Route complete!\n$70 earned', 2600);
+    if (all) {
+      completeEl.hidden = false;
+      showMsg('Route complete!\n$70 earned', 2600);
+    }
   }
 }
 
