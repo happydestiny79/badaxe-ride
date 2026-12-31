@@ -35,13 +35,13 @@ for (const s of shots) {
     document.getElementById('load')?.classList.add('done');
     const tip = document.getElementById('mobileTip');
     if (tip) { tip.hidden = true; tip.classList.remove('show'); }
-    // Back up along the street normal to the road edge, eye height, looking at
-    // the porch/door: a rider-approach view with the house filling the frame.
+    // Pull out onto the road, eye height, looking back at the porch/door:
+  // a rider-approach view with the sidewalk, fence and trees in the foreground.
     const d = window.__game.deliveryDebug()[idx];
     const nx = d.nx, nz = d.nz;
     window.__game.frameShot(
       idx,
-      -nx * 6.0, 2.8, -nz * 6.0,
+      nx * 8.0, 2.8, nz * 8.0,
       -nx * 1.4, 1.0, -nz * 1.4,
     );
     for (let i = 0; i < 4; i++) window.__game.step(1, 1 / 60);

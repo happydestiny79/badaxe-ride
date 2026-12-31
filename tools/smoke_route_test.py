@@ -28,6 +28,11 @@ async def main() -> int:
             assert all(d["marker"] and d["setback"] is not None and 6 <= d["setback"] <= 12 for d in dbg), dbg
             stats0 = await page.evaluate("() => window.__game.stats()")
             assert stats0["routeHouses"] == 14, stats0
+            assert stats0["landmarks"] == 3, stats0
+            assert stats0["sidewalks"] > 100, stats0
+            assert stats0["mailboxes"] == 14, stats0
+            assert stats0["fences"] > 0, stats0
+            assert stats0["trees"] > 0, stats0
 
             for d in dels:
                 await page.evaluate("([x, z]) => window.__game.teleport(x, z, 1.57)", [d["x"], d["z"]])

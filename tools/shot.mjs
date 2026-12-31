@@ -37,12 +37,12 @@ for (const s of shots) {
   ).catch(() => {});
   await page.wait_for_timeout(1500);
 
-  // Rider-approach view of delivery #7: back up to the road edge, eye height,
-  // looking at the porch. The delivery normals come from the house layout.
+  // Rider-approach view of delivery #7: pull out onto the road, eye height,
+  // looking back at the porch. The delivery normals come from the house layout.
   const pose = await page.evaluate(() => {
     const d = window.__game.deliveryDebug()[6];
     const nx = d.nx, nz = d.nz;
-    return { px: -nx * 6.0, py: 2.8, pz: -nz * 6.0, tx: -nx * 1.4, ty: 1.0, tz: -nz * 1.4 };
+    return { px: nx * 8.0, py: 2.8, pz: nz * 8.0, tx: -nx * 1.4, ty: 1.0, tz: -nz * 1.4 };
   });
   await page.evaluate((p) => {
     document.getElementById('load')?.classList.add('done');
