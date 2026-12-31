@@ -1,5 +1,6 @@
 // World: real OSM data + DEM terrain, roads, buildings, trees, puddles.
 import * as THREE from '../vendor/three.module.js';
+import { relocateDeliveryHouses, deliveryPointFor, projectPoint } from './route_layout.mjs';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -234,6 +235,12 @@ export async function createWorld(T, renderer) {
   for (const s of T.streets) if (ROUTE_NAMES.has(s.n) && (!wb || _roadLen(s) > _roadLen(wb))) wb = s;
   const wbP = wb ? wb.p : [];
 
+  // Slide the 14 delivery houses to a 6-12 m road-edge setback before any
+  // geometry, collision or minimap data is generated from them.
+  const routeLayout = relocateDeliveryHouses(T.buildings, wb, { targets: [14, 12, 16, 18] });
+  for (const b of T.buildings) if (b._route) b.gy = heightAt(b.cx, b.cz);
+  if (routeLayout.issues.length) console.warn('ROUTE_LAYOUT_ISSUES', routeLayout.issues);
+
   function distToWB(x, z) {
     if (!wbP.length) return 1e9;
     let best = 1e9;
@@ -395,8 +402,12 @@ export async function createWorld(T, renderer) {
         }
       }
 
-      // door on the street-facing edge
-      if (ei === bestEdge && b.h > 3.5) {
+      // door on the street-facing edge (the relocated front edge for route houses)
+      const doorEdgeIndex = b._front
+        ? edges.findIndex((ed) => Math.hypot(ed.mx - b._front.mid[0], ed.mz - b._front.mid[1]) < 0.25)
+        : -1;
+      const doorEdgePos = doorEdgeIndex >= 0 ? doorEdgeIndex : bestEdge;
+      if (ei === doorEdgePos && b.h > 3.5) {
         const dw = 1.25, dh = 2.2;
         const along = Math.min(Math.max(1.5, e.len / 2 - 0.8), e.len - dw - 1.0);
         const wx = e.ax + (e.bx - e.ax) * (along / e.len);
@@ -404,6 +415,7 @@ export async function createWorld(T, renderer) {
         const px = wx + e.nx * 0.05, pz = wz + e.nz * 0.05;
         const tx = (e.bx - e.ax) / (Math.hypot(e.bx - e.ax, e.bz - e.az) || 1);
         const tz = (e.bz - e.az) / (Math.hypot(e.bx - e.ax, e.bz - e.az) || 1);
+        b._door = { x: px, z: pz, nx: e.nx, nz: e.nz, tx, tz, w: dw, h: dh, edge: doorEdgePos };
         quad(doorGeo, [],
           [px - tx * dw / 2 - e.nx * 0.03, baseY, pz - tz * dw / 2 - e.nz * 0.03],
           [px + tx * dw / 2 - e.nx * 0.03, baseY, pz + tz * dw / 2 - e.nz * 0.03],
@@ -791,25 +803,78 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     carCount++;
   }
 
+  // ---------------------------------------------------------------- driveways + porches
+  // The moved houses get a porch deck, a threshold, and a driveway from the
+  // curb to the porch. These are decorative (no collision) so the rider can
+  // roll up to the delivery point on the porch.
+  const routeHouses = T.buildings.filter((b) => b._route?.moved && b._door);
+  if (routeHouses.length) {
+    const deckMat = new THREE.MeshStandardMaterial({ color: 0x9a9286, roughness: 0.96 });
+    const driveMat = new THREE.MeshStandardMaterial({ color: 0x8b877c, roughness: 1 });
+    const thresholdMat = new THREE.MeshStandardMaterial({ color: 0xa7a094, roughness: 0.95 });
+    const dummy = new THREE.Object3D();
+    const addInstances = (mat, items) => {
+      if (!items.length) return;
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, items.length);
+      items.forEach((it, i) => {
+        dummy.position.set(it.x, it.y, it.z);
+        dummy.rotation.set(0, it.ry, 0);
+        dummy.scale.set(it.w, it.h, it.d);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    const porches = [], thresholds = [], drives = [];
+    const hw = (wb.w ?? 12) / 2;
+    for (const b of routeHouses) {
+      const door = b._door;
+      const nx = door.nx, nz = door.nz;
+      const ry = Math.atan2(nx, nz);
+      const setback = b._route?.actual ?? 14;
+      const porchW = Math.min(6, Math.max(3.2, (b._front?.length ?? 4) * 0.55));
+
+      porches.push({
+        x: door.x + nx * 0.8, z: door.z + nz * 0.8,
+        y: b.gy - 0.08, w: porchW, h: 0.16, d: 1.6, ry,
+      });
+      thresholds.push({
+        x: door.x + nx * 1.9, z: door.z + nz * 1.9,
+        y: b.gy - 0.05, w: porchW * 0.8, h: 0.10, d: 0.55, ry,
+      });
+
+      const base = projectPoint(door.x, door.z, wb);
+      const startX = base.x + nx * hw, startZ = base.z + nz * hw;
+      const endDist = Math.max(hw + 1, setback - 2.25);
+      const length = Math.max(1, endDist - hw);
+      const cx = startX + nx * (length / 2);
+      const cz = startZ + nz * (length / 2);
+      drives.push({
+        x: cx, z: cz,
+        y: heightAt(cx, cz) + 0.06,
+        w: 3.2, h: 0.12, d: length, ry,
+      });
+    }
+    addInstances(deckMat, porches);
+    addInstances(thresholdMat, thresholds);
+    addInstances(driveMat, drives);
+  }
+
   // ---------------------------------------------------------------- delivery points
   const deliveries = [];
   for (const b of T.buildings) {
     if (!b.deliver) continue;
-    // door near the street: closest point on WB to the building centroid
-    let best = null, bd = 1e9;
-    if (wbP.length) {
-      for (let i = 0; i < wbP.length - 1; i++) {
-        const [x1, z1] = wbP[i], [x2, z2] = wbP[i + 1];
-        const vx = x2 - x1, vz = z2 - z1, L2 = vx * vx + vz * vz;
-        if (!L2) continue;
-        const t = Math.max(0, Math.min(1, ((b.cx - x1) * vx + (b.cz - z1) * vz) / L2));
-        const px = x1 + vx * t, pz = z1 + vz * t;
-        const d = Math.hypot(b.cx - px, b.cz - pz);
-        if (d < bd) { bd = d; best = [px, pz]; }
-      }
-    }
-    if (!best) continue;
-    deliveries.push({ x: best[0], z: best[1], building: b, done: false });
+    // Porch/door-side point for relocated houses; centroid fallback otherwise.
+    const pt = deliveryPointFor(b, 1.4);
+    if (!pt) continue;
+    deliveries.push({
+      x: pt.x, z: pt.z, y: b.gy + 0.02,
+      building: b, done: false,
+      _route: b._route, _front: b._front, _door: b._door,
+    });
   }
 
   // ---------------------------------------------------------------- sky + clouds
@@ -875,5 +940,6 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     group, heightAt, buildings: T.buildings, deliveries, puddleSpots,
     cityCX, cityCZ, width: (E - W) * KX, depth: (N - S) * KZ,
     envTexture, sunPosition: SUN_POS,
+    routeHouses: T.buildings.filter((b) => b._route?.moved),
   };
 }

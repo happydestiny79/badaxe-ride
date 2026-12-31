@@ -23,6 +23,12 @@ async def main() -> int:
             dels = await page.evaluate("() => window.__game.deliveries()")
             assert len(dels) == 14, len(dels)
 
+            dbg = await page.evaluate("() => window.__game.deliveryDebug()")
+            assert len(dbg) == 14, len(dbg)
+            assert all(d["marker"] and d["setback"] is not None and 6 <= d["setback"] <= 12 for d in dbg), dbg
+            stats0 = await page.evaluate("() => window.__game.stats()")
+            assert stats0["routeHouses"] == 14, stats0
+
             for d in dels:
                 await page.evaluate("([x, z]) => window.__game.teleport(x, z, 1.57)", [d["x"], d["z"]])
                 await page.wait_for_timeout(250)
