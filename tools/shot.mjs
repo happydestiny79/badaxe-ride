@@ -35,21 +35,21 @@ for (const s of shots) {
     null,
     { timeout: 45000 }
   ).catch(() => {});
-  await page.wait_for_timeout(1500);
+  await page.waitForTimeout(1500);
 
-  // Rider-approach view of delivery #7: back up to the road edge, eye height,
-  // looking at the porch. The delivery normals come from the house layout.
+  // Rider-approach view of delivery #7: pull out onto the road, eye height,
+  // looking back at the porch. The delivery normals come from the house layout.
   const pose = await page.evaluate(() => {
     const d = window.__game.deliveryDebug()[6];
     const nx = d.nx, nz = d.nz;
-    return { px: -nx * 6.0, py: 2.8, pz: -nz * 6.0, tx: -nx * 1.4, ty: 1.0, tz: -nz * 1.4 };
+    return { px: nx * 8.0, py: 2.8, pz: nz * 8.0, tx: -nx * 1.4, ty: 1.0, tz: -nz * 1.4 };
   });
   await page.evaluate((p) => {
     document.getElementById('load')?.classList.add('done');
     window.__game.frameShot(6, p.px, p.py, p.pz, p.tx, p.ty, p.tz);
     for (let i = 0; i < 4; i++) window.__game.step(1, 1 / 60);
   }, pose);
-  await page.wait_for_timeout(900);
+  await page.waitForTimeout(900);
 
   const varied = await page.evaluate(() => {
     const c = document.querySelector('canvas');

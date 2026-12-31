@@ -616,6 +616,11 @@ window.__game = {
     return {
       streets: T.streets.length, buildings: T.buildings.length, deliveries: deliveryBoxes.length,
       routeHouses: world.routeHouses?.length ?? 0,
+      landmarks: world.landmarks?.length ?? 0,
+      sidewalks: world.dressing?.sidewalks ?? 0,
+      mailboxes: world.dressing?.mailboxes ?? 0,
+      fences: world.dressing?.fences ?? 0,
+      trees: world.dressing?.trees ?? 0,
       triangles: renderer.info.render.triangles, calls: renderer.info.render.calls,
       health: player.health, cash: player.cash, papers: player.papers, minutes,
       pos: [Math.round(player.x), Math.round(player.z)],

@@ -1,6 +1,6 @@
 // World: real OSM data + DEM terrain, roads, buildings, trees, puddles.
 import * as THREE from '../vendor/three.module.js';
-import { relocateDeliveryHouses, deliveryPointFor, projectPoint } from './route_layout.mjs';
+import { relocateDeliveryHouses, deliveryPointFor, projectPoint, findClearSpot } from './route_layout.mjs';
 
 const mulberry32 = (a) => () => {
   a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -240,6 +240,42 @@ export async function createWorld(T, renderer) {
   const routeLayout = relocateDeliveryHouses(T.buildings, wb, { targets: [14, 12, 16, 18] });
   for (const b of T.buildings) if (b._route) b.gy = heightAt(b.cx, b.cz);
   if (routeLayout.issues.length) console.warn('ROUTE_LAYOUT_ISSUES', routeLayout.issues);
+
+  // A few landmark buildings near the route: a general store, an elementary
+  // school and a fire station. They are placed on clear spots before the main
+  // building pass so they get the same walls/roofs/doors and collide normally.
+  const landmarkSpecs = [
+    { name: 'Forward Store', kind: 'retail', preferred: [3900, -650], size: [13, 9], h: 6.5, sign: 'FORWARD STORE' },
+    { name: 'Bad Axe Elementary', kind: 'school', preferred: [3550, -620], size: [20, 12], h: 8, flag: 'BAD AXE ELEMENTARY' },
+    { name: 'Bad Axe Fire Station', kind: 'fire', preferred: [4200, -660], size: [15, 11], h: 9, sign: 'FIRE STATION' },
+  ];
+  for (const spec of landmarkSpecs) {
+    const spot = findClearSpot(T.buildings, wb, spec.preferred, spec.size, {
+      offsets: [24, 28, 32, 36],
+      alongs: [-40, -20, 0, 20, 40],
+      pad: 1.2,
+      gap: 0.6,
+    });
+    if (!spot) {
+      console.warn('LANDMARK_NO_SPOT', spec.name);
+      continue;
+    }
+    T.buildings.push({
+      p: spot.poly.map(([x, z]) => [x, z]),
+      type: spec.kind,
+      h: spec.h,
+      w: spot.w,
+      d: spot.d,
+      roof: 'gable',
+      cx: spot.cx,
+      cz: spot.cz,
+      gy: heightAt(spot.cx, spot.cz),
+      landmark: true,
+      name: spec.name,
+      sign: spec.sign || null,
+      flag: spec.flag || null,
+    });
+  }
 
   function distToWB(x, z) {
     if (!wbP.length) return 1e9;
@@ -628,6 +664,106 @@ export async function createWorld(T, renderer) {
   if (ch) group.add(ch);
   if (us) group.add(us);
 
+  // ---------------------------------------------------------------- landmark details
+  function makeSignTexture(text, bg, fg) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(10, 10, 492, 140);
+    g.fillStyle = fg; g.font = 'bold 38px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 256, 84);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  for (const b of T.buildings) {
+    if (!b.landmark) continue;
+    const d = b._door;
+    if (!d) continue;
+    const ry = Math.atan2(d.nx, d.nz);
+    if (b.sign) {
+      const bw = 4.8, bh = 1.45;
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(bw + 0.3, bh + 0.3, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x2f2a24, roughness: 0.9 }),
+      );
+      board.position.set(d.x + d.nx * 0.08, b.gy + 3.2, d.z + d.nz * 0.08);
+      board.rotation.y = ry;
+      group.add(board);
+      const tex = makeSignTexture(b.sign, b.type === 'school' ? '1f4e79' : '243b2a', 'f6e7c1');
+      const sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(bw, bh),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, side: THREE.DoubleSide }),
+      );
+      sign.position.set(d.x + d.nx * 0.19, b.gy + 3.2, d.z + d.nz * 0.19);
+      sign.rotation.y = ry;
+      group.add(sign);
+    }
+    if (b.flag) {
+      const px = d.x + d.tx * (b.w * 0.32) + d.nx * 1.2;
+      const pz = d.z + d.tz * (b.w * 0.32) + d.nz * 1.2;
+      const poleH = 7;
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.12, poleH, 8),
+        new THREE.MeshStandardMaterial({ color: 0xc9c2b4, roughness: 0.6, metalness: 0.3 }),
+      );
+      pole.position.set(px, b.gy + poleH / 2, pz);
+      group.add(pole);
+      const flagTex = makeSignTexture(b.flag, 'b23a3a', 'f7f1e3');
+      const flag = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 1.3),
+        new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.9, side: THREE.DoubleSide }),
+      );
+      flag.position.set(px + 0.1, b.gy + poleH - 0.7, pz);
+      flag.rotation.y = ry;
+      group.add(flag);
+
+      // schoolyard: green pad, swing frame and a bench
+      const play = new THREE.Mesh(
+        new THREE.BoxGeometry(9, 0.12, 7),
+        new THREE.MeshStandardMaterial({ color: 0x5d7a4a, roughness: 1 }),
+      );
+      play.position.set(d.x + d.nx * 6.0, b.gy + 0.06, d.z + d.nz * 6.0);
+      group.add(play);
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: 1 });
+      for (const sz of [-3.2, 3.2]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.6, 6), postMat);
+        post.position.set(d.x + d.nx * 6.0 + d.tx * sz, b.gy + 1.3, d.z + d.nz * 6.0);
+        group.add(post);
+      }
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 7.0), postMat);
+      bar.position.set(d.x + d.nx * 6.0, b.gy + 2.6, d.z + d.nz * 6.0);
+      bar.rotation.y = Math.atan2(d.tx, d.nz);
+      group.add(bar);
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.7), postMat);
+      bench.position.set(d.x + d.nx * 8.5 - d.tx * 1.5, b.gy + 0.45, d.z + d.nz * 8.5 - d.nz * 1.5);
+      bench.rotation.y = Math.atan2(d.nx, d.nz);
+      group.add(bench);
+    }
+    if (b.type === 'fire') {
+      const bay = new THREE.Mesh(
+        new THREE.BoxGeometry(7, 4.6, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x2c3034, roughness: 0.8 }),
+      );
+      bay.position.set(d.x + d.nx * 0.15, b.gy + 2.3, d.z + d.nz * 0.15);
+      bay.rotation.y = ry;
+      group.add(bay);
+      const lightMat = new THREE.MeshStandardMaterial({
+        color: 0xf2c94c, roughness: 0.4, emissive: 0x8a6400, emissiveIntensity: 0.4,
+      });
+      for (const lx of [-2.2, 2.2]) {
+        const light = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.15), lightMat);
+        light.position.set(d.x + d.nx * 0.22 + d.tx * lx, b.gy + 5.0, d.z + d.nz * 0.22);
+        light.rotation.y = ry;
+        group.add(light);
+      }
+    }
+  }
+
   // windows / doors (transparent cards, one per window)
   let winTex = makeCanvas(128, 128, (g, w, h) => {
     g.clearRect(0, 0, w, h);
@@ -704,6 +840,28 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
       treePositions.push([px, pz, 0.8 + rnd() * 0.7]);
     }
   }
+  // Trees lining the route corridor, clear of houses, driveways and landmarks.
+  const routeRng = mulberry32(0x5eed1234);
+  const routeDoors = T.buildings.filter((b) => b.deliver && b._door).map((b) => b._door);
+  const routeTreeSpots = [];
+  for (let i = 0; i < wbP.length - 1 && routeTreeSpots.length < 40; i++) {
+    const [x1, z1] = wbP[i], [x2, z2] = wbP[i + 1];
+    const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1;
+    const steps = Math.max(1, Math.floor(L / 22));
+    for (let s = 0; s < steps && routeTreeSpots.length < 40; s++) {
+      const t = (s + 0.5) / steps;
+      const cx = x1 + dx * t, cz = z1 + dz * t;
+      for (const side of [1, -1]) {
+        if (routeTreeSpots.some((q) => Math.hypot(q[0] - cx, q[1] - cz) < 18)) continue;
+        const off = 10 + routeRng() * 4;
+        const px = cx - (dz / L) * off * side, pz = cz + (dx / L) * off * side;
+        if (nearBuilding(px, pz, 2.5)) continue;
+        if (routeDoors.some((d) => Math.hypot(px - d.x, pz - d.z) < 6)) continue;
+        routeTreeSpots.push([px, pz, 0.9 + routeRng() * 0.5]);
+      }
+    }
+  }
+  treePositions.push(...routeTreeSpots);
   const treeTrunkGeo = new THREE.CylinderGeometry(0.11, 0.18, 1.6, 6);
   const treeLeafGeo = new THREE.IcosahedronGeometry(1.25, 1);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3a2b, roughness: 1 });
@@ -863,6 +1021,126 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     addInstances(driveMat, drives);
   }
 
+  // ---------------------------------------------------------------- route dressing
+  // Sidewalks, mailboxes and low fences along the delivery corridor. These are
+  // decorative instanced props; the delivery points stay on the porches.
+  const dressing = { sidewalks: 0, mailboxes: 0, fences: 0, trees: 0 };
+  const dummy2 = new THREE.Object3D();
+  const addBoxInstances = (mat, items) => {
+    if (!items.length) return;
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, items.length);
+    items.forEach((it, i) => {
+      dummy2.position.set(it.x, it.y, it.z);
+      dummy2.rotation.set(0, it.ry || 0, 0);
+      dummy2.scale.set(it.w, it.h, it.d);
+      dummy2.updateMatrix();
+      mesh.setMatrixAt(i, dummy2.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+
+  const sidewalkItems = [];
+  const mailboxPosts = [], mailboxBoxes = [], mailboxFlags = [];
+  const fenceRails = [], fencePosts = [];
+  const hw2 = (wb.w ?? 12) / 2;
+  const sideOffset = hw2 + 1.0; // 7 m from the centreline, just outside the curb
+
+  // Sidewalks on both sides of the route, in 20 m chunks.
+  for (const side of [1, -1]) {
+    for (let i = 0; i < wbP.length - 1; i++) {
+      const [x1, z1] = wbP[i], [x2, z2] = wbP[i + 1];
+      const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1;
+      const chunks = Math.max(1, Math.ceil(L / 20));
+      for (let c = 0; c < chunks; c++) {
+        const t0 = c / chunks, t1 = (c + 1) / chunks;
+        const ax = x1 + dx * t0, az = z1 + dz * t0;
+        const bx = x1 + dx * t1, bz = z1 + dz * t1;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        const segLen = Math.hypot(bx - ax, bz - az) || 1;
+        const tx = (bx - ax) / segLen, tz = (bz - az) / segLen;
+        const nx = -tz, nz = tx;
+        sidewalkItems.push({
+          x: mx + nx * sideOffset * side,
+          z: mz + nz * sideOffset * side,
+          y: 0.03,
+          w: 2.0, h: 0.06, d: segLen,
+          ry: Math.atan2(tx, tz),
+        });
+      }
+    }
+  }
+
+  // Mailboxes beside each driveway, on the sidewalk.
+  const routeHouses2 = T.buildings.filter((b) => b.deliver && b._door);
+  routeHouses2.forEach((b, i) => {
+    const d = b._door;
+    const base = projectPoint(d.x, d.z, wb);
+    if (!base) return;
+    const side = (i % 2 === 0) ? 1 : -1;
+    const mx = base.x + base.normal.x * 7.0 + base.tangent.x * side * 3.0;
+    const mz = base.z + base.normal.z * 7.0 + base.tangent.z * side * 3.0;
+    const y = heightAt(mx, mz);
+    const ry = Math.atan2(base.normal.x, base.normal.z);
+    mailboxPosts.push({ x: mx, y: y + 0.5, z: mz, w: 0.14, h: 1.0, d: 0.14, ry: 0 });
+    mailboxBoxes.push({ x: mx, y: y + 1.05, z: mz, w: 0.62, h: 0.42, d: 0.42, ry });
+    mailboxFlags.push({
+      x: mx + base.normal.x * 0.34, y: y + 1.32, z: mz + base.normal.z * 0.34,
+      w: 0.08, h: 0.34, d: 0.02, ry,
+    });
+  });
+
+  // Low fences along the outer sidewalk edge, with gaps at the driveways.
+  for (const side of [1, -1]) {
+    for (let i = 0; i < wbP.length - 1; i++) {
+      const [x1, z1] = wbP[i], [x2, z2] = wbP[i + 1];
+      const dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz) || 1;
+      const chunks = Math.max(1, Math.ceil(L / 12));
+      for (let c = 0; c < chunks; c++) {
+        const t0 = c / chunks, t1 = (c + 1) / chunks;
+        const ax = x1 + dx * t0, az = z1 + dz * t0;
+        const bx = x1 + dx * t1, bz = z1 + dz * t1;
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        const segLen = Math.hypot(bx - ax, bz - az) || 1;
+        const tx = (bx - ax) / segLen, tz = (bz - az) / segLen;
+        const nx = -tz, nz = tx;
+        const nearDoor = routeHouses2.some((b) => {
+          const d = b._door;
+          const base = projectPoint(d.x, d.z, wb);
+          if (!base) return false;
+          const along = (mx - base.x) * base.tangent[0] + (mz - base.z) * base.tangent[1];
+          return Math.abs(along) < 6;
+        });
+        if (nearDoor) continue;
+        const fx = mx + nx * 8.5 * side, fz = mz + nz * 8.5 * side;
+        const ry = Math.atan2(tx, tz);
+        fenceRails.push({ x: fx, y: 0.62, z: fz, w: 0.08, h: 0.08, d: segLen, ry });
+        fenceRails.push({ x: fx, y: 1.02, z: fz, w: 0.08, h: 0.08, d: segLen, ry });
+        const posts = Math.max(1, Math.floor(segLen / 4));
+        for (let p = 0; p <= posts; p++) {
+          const tt = p / posts;
+          const px = ax + (bx - ax) * tt + nx * 8.5 * side;
+          const pz = az + (bz - az) * tt + nz * 8.5 * side;
+          fencePosts.push({ x: px, y: heightAt(px, pz) + 0.575, z: pz, w: 0.12, h: 1.15, d: 0.12, ry: 0 });
+        }
+      }
+    }
+  }
+
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0xb8b1a2, roughness: 0.96 }), sidewalkItems);
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.9 }), mailboxPosts);
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0x2f5d46, roughness: 0.85 }), mailboxBoxes);
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0xb23a3a, roughness: 0.9 }), mailboxFlags);
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0x6d5a45, roughness: 0.95 }), fenceRails);
+  addBoxInstances(new THREE.MeshStandardMaterial({ color: 0x5b4838, roughness: 1 }), fencePosts);
+
+  dressing.sidewalks = sidewalkItems.length;
+  dressing.mailboxes = mailboxBoxes.length;
+  dressing.fences = fencePosts.length;
+  dressing.trees = routeTreeSpots.length;
+
   // ---------------------------------------------------------------- delivery points
   const deliveries = [];
   for (const b of T.buildings) {
@@ -941,5 +1219,7 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     cityCX, cityCZ, width: (E - W) * KX, depth: (N - S) * KZ,
     envTexture, sunPosition: SUN_POS,
     routeHouses: T.buildings.filter((b) => b._route?.moved),
+    landmarks: T.buildings.filter((b) => b.landmark),
+    dressing,
   };
 }
