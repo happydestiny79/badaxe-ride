@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { createWorld } from './world.js';
+import { createWorld } from './world.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const T = await (await fetch('./tile.json?v=route6')).json();
@@ -186,7 +186,7 @@ for (const d of world.deliveries) {
   const stack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.4), paperStackMat);
   stack.position.set(0, 0.82, 0);
   g.add(box, stack);
-  g.position.set(d.x, world.heightAt(d.x, d.z) + 0.02, d.z);
+  g.position.set(d.x, d.y ?? world.heightAt(d.x, d.z) + 0.02, d.z);
   g.rotation.y = Math.atan2(d.x - 3200, d.z + 613);
   scene.add(g);
   deliveryBoxes.push({ group: g, def: d, done: false });
@@ -596,9 +596,22 @@ window.__game = {
     }
     return null;
   },
+  deliveryDebug() {
+    return deliveryBoxes.map((b) => ({
+      x: b.def.x, z: b.def.z, done: b.done,
+      marker: !!b.def._route?.moved,
+      target: b.def._route?.target ?? null,
+      setback: b.def._route?.edgeSetback ?? null,
+      side: b.def._route?.side ?? null,
+      frontEdge: b.def._route?.frontEdge ?? null,
+      nx: b.def._door?.nx ?? 0, nz: b.def._door?.nz ?? 0,
+      tx: b.def._door?.tx ?? 0, tz: b.def._door?.tz ?? 0,
+    }));
+  },
   stats() {
     return {
       streets: T.streets.length, buildings: T.buildings.length, deliveries: deliveryBoxes.length,
+      routeHouses: world.routeHouses?.length ?? 0,
       triangles: renderer.info.render.triangles, calls: renderer.info.render.calls,
       health: player.health, cash: player.cash, papers: player.papers, minutes,
       pos: [Math.round(player.x), Math.round(player.z)],
