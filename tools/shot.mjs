@@ -35,7 +35,7 @@ for (const s of shots) {
     null,
     { timeout: 45000 }
   ).catch(() => {});
-  await page.wait_for_timeout(1500);
+  await page.waitForTimeout(1500);
 
   // Rider-approach view of delivery #7: pull out onto the road, eye height,
   // looking back at the porch. The delivery normals come from the house layout.
@@ -49,7 +49,7 @@ for (const s of shots) {
     window.__game.frameShot(6, p.px, p.py, p.pz, p.tx, p.ty, p.tz);
     for (let i = 0; i < 4; i++) window.__game.step(1, 1 / 60);
   }, pose);
-  await page.wait_for_timeout(900);
+  await page.waitForTimeout(900);
 
   const varied = await page.evaluate(() => {
     const c = document.querySelector('canvas');
