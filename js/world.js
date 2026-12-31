@@ -680,6 +680,21 @@ export async function createWorld(T, renderer) {
     return tex;
   }
 
+  function makeFlagTexture(text, bg, fg) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(8, 8, 240, 240);
+    g.fillStyle = fg; g.font = 'bold 110px system-ui, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 128, 142);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
   for (const b of T.buildings) {
     if (!b.landmark) continue;
     const d = b._door;
@@ -1021,6 +1036,52 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
     addInstances(driveMat, drives);
   }
 
+  // ---------------------------------------------------------------- delivery markers
+  // A numbered flag on a corner pole at each house, plus a blue ring on the
+  // sidewalk in front of the door. Both are visible from the road; the throw
+  // loop still uses the porch delivery points.
+  const markerHouses = T.buildings.filter((b) => b.deliver);
+  let ringCount = 0;
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.55, metalness: 0.35 });
+  const markerBaseMat = new THREE.MeshStandardMaterial({ color: 0x3b3731, roughness: 0.9 });
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0x1d4ed8, emissive: 0x1d4ed8, emissiveIntensity: 0.45, roughness: 0.4,
+  });
+  for (let i = 0; i < markerHouses.length; i++) {
+    const b = markerHouses[i];
+    const d = b._door;
+    if (!d) continue;
+    const num = String(i + 1).padStart(2, '0');
+    const corner = (i % 2 === 0) ? -1 : 1;
+    const px = d.x + d.tx * corner * (b.w * 0.42) + d.nx * 2.0;
+    const pz = d.z + d.tz * corner * (b.w * 0.42) + d.nz * 2.0;
+    const py = heightAt(px, pz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.6, 8), poleMat);
+    pole.position.set(px, py + 1.3, pz);
+    group.add(pole);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.18, 10), markerBaseMat);
+    base.position.set(px, py + 0.09, pz);
+    group.add(base);
+    const flagTex = makeFlagTexture(num, i % 2 === 0 ? '#1d4ed8' : '#b91c1c', '#ffffff');
+    const flag = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 1.1),
+      new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.9, side: THREE.DoubleSide }),
+    );
+    flag.position.set(px + d.nx * 0.1, py + 2.15, pz + d.nz * 0.1);
+    flag.rotation.y = Math.atan2(d.nx, d.nz);
+    group.add(flag);
+    const base2 = projectPoint(d.x, d.z, wb);
+    if (base2) {
+      const rx = base2.x + base2.normal.x * 7.0;
+      const rz = base2.z + base2.normal.z * 7.0;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.4, 24), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(rx, heightAt(rx, rz) + 0.04, rz);
+      group.add(ring);
+      ringCount++;
+    }
+  }
+
   // ---------------------------------------------------------------- route dressing
   // Sidewalks, mailboxes and low fences along the delivery corridor. These are
   // decorative instanced props; the delivery points stay on the porches.
@@ -1140,6 +1201,8 @@ const doorMat = new THREE.MeshStandardMaterial({ map: doorTex, roughness: 0.85 }
   dressing.mailboxes = mailboxBoxes.length;
   dressing.fences = fencePosts.length;
   dressing.trees = routeTreeSpots.length;
+  dressing.markers = markerHouses.length;
+  dressing.rings = ringCount;
 
   // ---------------------------------------------------------------- delivery points
   const deliveries = [];

@@ -33,6 +33,8 @@ async def main() -> int:
             assert stats0["mailboxes"] == 14, stats0
             assert stats0["fences"] > 0, stats0
             assert stats0["trees"] > 0, stats0
+            assert stats0["markers"] == 14, stats0
+            assert stats0["rings"] == 14, stats0
 
             for d in dels:
                 await page.evaluate("([x, z]) => window.__game.teleport(x, z, 1.57)", [d["x"], d["z"]])
