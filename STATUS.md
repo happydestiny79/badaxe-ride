@@ -1,6 +1,6 @@
 # Status — Bad Axe Paper Route
 
-_Updated: 2026-12-30 by Hermes_
+_Updated: 2026-12-31 by Hermes_
 
 ## Live URL
 
@@ -9,18 +9,26 @@ _Updated: 2026-12-30 by Hermes_
 - Source of truth: main, updated in the same PR.
 - Baton: Hermes holds the repo and the visual/town/QA lane since 2026-12-30; Grok Bot is done.
 
+## Step log
+
+- Step 1 — 14 delivery houses to a 6–12 m road-edge setback with porches/driveways — PR #23 merged.
+- Step 2 — 3 landmark buildings (store/school/fire station), 40 route trees, 318 sidewalk segments, 14 mailboxes and a fence run — PR #24 merged.
+- Step 3 — numbered corner flags + blue sidewalk rings on all 14 delivery houses — PR #25 (this PR).
+
 ## What's playable
 
 - Full 14-stop paper route on Sand Beach Road / M-142: E delivers, $70 route, R resets.
 - Mobile: touch joystick, Deliver/Reset buttons; desktop E/R; route-complete overlay/reset.
 - PR #19 adds a mobile route-complete/reset smoke at 390×844 with touch emulation, including reset after completion.
 - Main includes PR #20 house variety/compact phone HUD and PR #21 facade/roof fixes + mobile route tip.
+- Step 3: every delivery house has a numbered flag on a corner pole and a blue ring on the sidewalk in front of the door; the throw/deliver loop is unchanged.
 
 ## Test results
 
 - Suite: `python3 tools/smoke_test.py`, `python3 tools/smoke_route_test.py`, `python3 tools/smoke_route_mobile_test.py` — 3/3 passed locally (`SMOKE_OK`, `ROUTE_SMOKE_OK`, `MOBILE_ROUTE_SMOKE_OK`).
 - CI: smoke/route green on PR #16/#17 and PR #19 (run 52458120491); screenshots workflow green (run 52239996439; artifacts `shots/phone.png`, `shots/desktop.png`).
 - Live full loop: `LIVE_ROUTE_SMOKE_OK` — 14 stops → 0/$70 overlay → reset 14/$0/hidden, no console/page errors.
+- Local step 3: `ROUTE_SMOKE_OK` with markers 14 / rings 14; desktop+mobile full loop 14/14 → $70 → reset 14/$0; no console errors.
 - Device: not device-tested yet (Pages only); mobile smoke uses Chromium at 390×844 with touch emulation.
 
 ## Known bugs
@@ -32,7 +40,7 @@ _Updated: 2026-12-30 by Hermes_
 
 ## Next step
 
-- Hermes town pass, one PR per step: move the 14 delivery houses to a 6-12 m road-edge setback with driveways/porches, fill the corridor with sidewalks/mailboxes/fences/trees and a couple of landmark buildings, mark every delivery house, and keep the route smoke tests + rider-view CI screenshots green. Open a new `Ready for playtest` issue only after the PRs merge.
+After PR #25 merges and the live deploy/smoke pass (14 → 0/$70 → reset 14/$0), open a new "Ready for playtest" issue. No new feature steps until that issue is open.
 
 ## Ready gate
 

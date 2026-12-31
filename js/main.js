@@ -621,6 +621,8 @@ window.__game = {
       mailboxes: world.dressing?.mailboxes ?? 0,
       fences: world.dressing?.fences ?? 0,
       trees: world.dressing?.trees ?? 0,
+      markers: world.dressing?.markers ?? 0,
+      rings: world.dressing?.rings ?? 0,
       triangles: renderer.info.render.triangles, calls: renderer.info.render.calls,
       health: player.health, cash: player.cash, papers: player.papers, minutes,
       pos: [Math.round(player.x), Math.round(player.z)],
