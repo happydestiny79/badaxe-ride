@@ -13,7 +13,7 @@ _Updated: 2026-12-31 by Hermes_
 
 - Step 1 — 14 delivery houses to a 6–12 m road-edge setback with porches/driveways — PR #23 merged.
 - Step 2 — 3 landmark buildings (store/school/fire station), 40 route trees, 318 sidewalk segments, 14 mailboxes and a fence run — PR #24 merged.
-- Step 3 — numbered corner flags + blue sidewalk rings on all 14 delivery houses — PR #25 (this PR).
+- Step 3 — numbered corner flags + blue sidewalk rings on all 14 delivery houses — PR #25 merged.
 
 ## What's playable
 
@@ -29,6 +29,7 @@ _Updated: 2026-12-31 by Hermes_
 - CI: smoke/route green on PR #16/#17 and PR #19 (run 52458120491); screenshots workflow green (run 52239996439; artifacts `shots/phone.png`, `shots/desktop.png`).
 - Live full loop: `LIVE_ROUTE_SMOKE_OK` — 14 stops → 0/$70 overlay → reset 14/$0/hidden, no console/page errors.
 - Local step 3: `ROUTE_SMOKE_OK` with markers 14 / rings 14; desktop+mobile full loop 14/14 → $70 → reset 14/$0; no console errors.
+- Live step-3 verification: `LIVE_FULL_LOOP_OK` (desktop + mobile 390×844, 14/14 → $70 → reset 14/$0/hidden); live HTTP 200; Ready for playtest issue #26 opened.
 - Device: not device-tested yet (Pages only); mobile smoke uses Chromium at 390×844 with touch emulation.
 
 ## Known bugs
@@ -40,7 +41,7 @@ _Updated: 2026-12-31 by Hermes_
 
 ## Next step
 
-After PR #25 merges and the live deploy/smoke pass (14 → 0/$70 → reset 14/$0), open a new "Ready for playtest" issue. No new feature steps until that issue is open.
+Ready for playtest issue #26 is open. Waiting for playtest feedback; no new feature steps until then.
 
 ## Ready gate
 
